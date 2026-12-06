@@ -15,8 +15,6 @@ latex/
 .idea/
 *.swp
 
-# Secrets
-id_ed25519*
-id_rsa*
-*.pem
-*.key
+
+# Wiki (cloned by CMake)
+wiki/
