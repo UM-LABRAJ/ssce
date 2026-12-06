@@ -1,0 +1,22 @@
+# Build
+build/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.so
+
+# Doxygen output
+html/
+latex/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Secrets
+id_ed25519*
+id_rsa*
+*.pem
+*.key
