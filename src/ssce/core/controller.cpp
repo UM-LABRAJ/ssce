@@ -1,0 +1,636 @@
+/**
+ * @author      Borko Bošković
+ * @file        controller.cpp (borko.boskovic@um.si)
+ * @copyright   (c) 2026
+ *
+ * This file is part of Scalable Stochastic Computing Environment.
+ *
+ * Scalable Stochastic Computing Environment is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3 as published by the Free Software
+ * Foundation.
+ *
+ * Scalable Stochastic Computing Environment is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ * PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include "controller.hpp"
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <ssce/version.h>
+#include <thread>
+
+#ifdef SSCE_CUDA_VERSION
+#include <cuda_runtime.h>
+#endif
+
+namespace ssce::core {
+
+std::string config_value_to_option_string(const nlohmann::json &value) {
+    if (value.is_string())
+        return value.get<std::string>();
+    return value.dump();
+}
+
+#ifdef USE_MPI
+namespace {
+void mpi_check(const int rc, const char *where) {
+    if (rc == MPI_SUCCESS)
+        return;
+    char err[MPI_MAX_ERROR_STRING];
+    int len = 0;
+    MPI_Error_string(rc, err, &len);
+    throw std::runtime_error(std::string(where) + ": " + std::string(err, len));
+}
+} // namespace
+
+bool controller::mpi_take_run_index(size_t &run_idx) {
+    std::unique_lock<std::mutex> lock(mpi_dispatch_mutex);
+    mpi_dispatch_cv.wait(lock, [this] {
+        return !mpi_run_queue.empty() || mpi_dispatch_done || mpi_dispatch_error != nullptr;
+    });
+
+    if (mpi_dispatch_error)
+        std::rethrow_exception(mpi_dispatch_error);
+    if (mpi_run_queue.empty())
+        return false;
+
+    run_idx = mpi_run_queue.front();
+    mpi_run_queue.pop_front();
+    return true;
+}
+
+void controller::mpi_dispatch_loop() {
+    try {
+        constexpr std::uint64_t chunk_size = 16;
+        constexpr std::uint64_t one_chunk = chunk_size;
+
+        while (true) {
+            std::uint64_t start_idx_u64 = 0;
+            mpi_check(MPI_Fetch_and_op(&one_chunk, &start_idx_u64, MPI_UINT64_T, 0, 0, MPI_SUM, win),
+                      "MPI_Fetch_and_op");
+            mpi_check(MPI_Win_flush(0, win), "MPI_Win_flush");
+
+            if (start_idx_u64 > std::numeric_limits<size_t>::max())
+                throw std::overflow_error("MPI run index exceeded size_t range");
+
+            const size_t start_idx = static_cast<size_t>(start_idx_u64);
+            if (start_idx >= to_do.size())
+                break;
+
+            const size_t end_idx = std::min(start_idx + static_cast<size_t>(chunk_size), to_do.size());
+            {
+                std::lock_guard<std::mutex> lock(mpi_dispatch_mutex);
+                for (size_t idx = start_idx; idx < end_idx; ++idx)
+                    mpi_run_queue.push_back(idx);
+            }
+            mpi_dispatch_cv.notify_all();
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(mpi_dispatch_mutex);
+            mpi_dispatch_done = true;
+        }
+        mpi_dispatch_cv.notify_all();
+    } catch (...) {
+        {
+            std::lock_guard<std::mutex> lock(mpi_dispatch_mutex);
+            mpi_dispatch_error = std::current_exception();
+            mpi_dispatch_done = true;
+        }
+        mpi_dispatch_cv.notify_all();
+    }
+}
+#endif
+
+controller::controller(const int argc, char *argv[])
+    : interface("Scalable Stochastic Computing Environment"), argc(argc), argv(argv), node_rank(0),
+      cli_options(argv[0], "Scalable Stochastic Computing Environment") {
+    add_info();
+}
+
+controller::~controller() {
+#ifdef USE_MPI
+    if ((mpi_mode == "run" || mpi_mode == "alg")) {
+        MPI_Finalize();
+    }
+#endif
+}
+
+#ifdef USE_MPI
+void controller::init_mpi() {
+    if (mpi_mode == "run" || mpi_mode == "alg") {
+        int provided = 0, mpi_ret = 0;
+        mpi_ret = MPI_Init_thread(&argc, &argv, MPI_THREAD_MULTIPLE, &provided);
+        if (mpi_ret != 0)
+            throw std::runtime_error("MPI_Init returned nonzero value!");
+        mpi_check(MPI_Comm_set_errhandler(MPI_COMM_WORLD, MPI_ERRORS_RETURN),
+                  "MPI_Comm_set_errhandler");
+        if (provided < MPI_THREAD_MULTIPLE)
+            throw std::runtime_error(
+                "MPI implementation does not provide required MPI_THREAD_MULTIPLE support");
+        mpi_ret = MPI_Comm_size(MPI_COMM_WORLD, &num_nodes);
+        if (mpi_ret != 0)
+            throw std::runtime_error("MPI_Comm_size returned nonzero value!");
+        mpi_ret = MPI_Comm_rank(MPI_COMM_WORLD, &node_rank);
+        if (mpi_ret != 0)
+            throw std::runtime_error("MPI_Comm_rank returned nonzero value!");
+        interface::add_info("MPI version",
+                            std::to_string(MPI_VERSION) + "." + std::to_string(MPI_SUBVERSION));
+        interface::add_info("number of nodes", std::to_string(num_nodes));
+        interface::add_info("node number", std::to_string(node_rank));
+        label = "n" + std::to_string(node_rank) + "_" + label;
+    }
+}
+#endif
+
+void controller::add_info() {
+    interface::add_info("version", SSCE_VERSION_STRING);
+    interface::add_info("build date", __DATE__);
+#ifdef NDEBUG
+    interface::add_info("build type", "Release");
+#else
+    interface::add_info("build type", "Debug");
+#endif
+    interface::add_info("compiler", COMPILER);
+
+    std::string command = std::string(argv[0]) + " ";
+    for (int i = 1; i < argc; i++)
+        command += std::string(argv[i]) + " ";
+    interface::add_info("command", std::string(command));
+
+    auto now = std::chrono::system_clock::now();
+    std::time_t now_time_t = std::chrono::system_clock::to_time_t(now);
+    std::tm local_tm = *std::localtime(&now_time_t);
+    std::ostringstream oss;
+    oss << std::put_time(&local_tm, "%Y-%m-%d");
+    interface::add_info("launch date", oss.str());
+
+#ifdef SSCE_CUDA_VERSION
+    interface::add_info("CUDA version", SSCE_CUDA_VERSION);
+    cudaGetDeviceCount(&num_devices);
+    for (int i = 0; i < num_devices; i++) {
+        cudaDeviceProp prop{};
+        if (cudaError_t err = cudaGetDeviceProperties(&prop, i))
+            throw std::runtime_error(std::string(cudaGetErrorString(err)));
+        interface::add_info("CUDA device " + std::to_string(i + 1), prop.name);
+    }
+#endif
+    interface::add_info("cxxopts", std::to_string(cxxopts::version.major) + "." +
+                                       std::to_string(cxxopts::version.minor) + "." +
+                                       std::to_string(cxxopts::version.patch));
+
+    interface::add_info("NLOHMANN_JSON", std::to_string(NLOHMANN_JSON_VERSION_MAJOR) + "." +
+                                             std::to_string(NLOHMANN_JSON_VERSION_MINOR) + "." +
+                                             std::to_string(NLOHMANN_JSON_VERSION_PATCH));
+}
+
+void controller::register_options(cxxopts::Options &options) {
+    options.add_options(get_name())("h,help", "Print help");
+    options.add_options(get_name())("v,version", "Print version");
+    options.add_options(get_name())("i,info", "Print information");
+    add_option(options, "r,runs", "Number of runs", num_runs, "0");
+    add_option(options, "a,alg", "Algorithm to run", alg_name);
+    add_option(options, "p,prob", "Problem to optimize", prob_name);
+    add_option(options, "o,opt", "Type of optimization", opt_type, opt_type);
+    add_option(options, "f,first", "Number of the first run", first_run, "1");
+    add_option(options, "j,threads", "Number of threads for parallel execution", num_threads, "1");
+    add_option(options, "l,label", "Files label", label, "ssce");
+    add_option(options, "b,benchmark", "Benchmarking", benchmark, "0");
+    add_option(options, "c,config", "Configuration file (JSON)", cfg_file, "config.json.gz");
+#ifdef USE_MPI
+    add_option(options, "mpi", "MPI mode (run, alg)", mpi_mode, "");
+#endif
+    add_option(options, "t,test", "Perform test", test, "0");
+}
+
+void controller::print_version() { std::cout << "Version: " << SSCE_VERSION_STRING << std::endl; }
+
+void controller::find_problem() {
+    prob = nullptr;
+    for (const auto &p : prob_list) {
+        if (p->get_name() == prob_name && p->get_type() == opt_type) {
+            prob = p;
+            break;
+        }
+    }
+    if (prob == nullptr && !prob_name.empty()) {
+        std::cout << "Available problems (" << opt_type << "): ";
+        for (const auto &p : prob_list) {
+            if (p->get_type() == opt_type)
+                std::cout << p->get_name() << " ";
+        }
+        std::cout << std::endl;
+        throw std::runtime_error("Unknown problem: " + prob_name);
+    }
+}
+
+void controller::find_algorithm() {
+    alg = nullptr;
+    for (const auto &a : alg_list) {
+        if (a->get_name() == alg_name && a->get_type() == opt_type) {
+            alg = a;
+            break;
+        }
+    }
+    if (alg == nullptr && !alg_name.empty()) {
+        std::cout << "Available algorithms (" << opt_type << "): ";
+        for (const auto &a : alg_list) {
+            if (a->get_type() == opt_type)
+                std::cout << a->get_name() << " ";
+        }
+        std::cout << std::endl;
+        throw std::runtime_error("Unknown algorithm: " + alg_name);
+    }
+}
+
+void controller::read_config() {
+    // Determine config file: prefer command-line option "config" if provided,
+    // otherwise fall back to the configured default `cfg_file`.
+    std::string file_name;
+    if (parse_result.count("config"))
+        file_name = parse_result["config"].as<std::string>();
+    else
+        file_name = cfg_file;
+    // Ensure the configuration file exists and is a regular file
+    if (std::filesystem::path cfg_path(file_name);
+        !std::filesystem::exists(cfg_path) || !std::filesystem::is_regular_file(cfg_path))
+        throw std::runtime_error("Config file does not exist or is not a regular file: " +
+                                 file_name);
+
+    gzFile file = gzopen(file_name.c_str(), "rb");
+    if (!file)
+        throw std::runtime_error("Cannot open config file: " + file_name);
+
+    std::string content;
+    char buffer[4096];
+
+    int bytes = 0;
+    while ((bytes = gzread(file, buffer, sizeof(buffer))) > 0)
+        content.append(buffer, bytes);
+    gzclose(file);
+
+    if (bytes < 0)
+        throw std::runtime_error("Error reading gz file: " + file_name);
+
+    cfg = nlohmann::json::parse(content);
+
+    if (cfg.contains("controller")) {
+        if (const auto &controller_cfg = cfg["controller"]; controller_cfg.contains("options")) {
+            const auto &options_cfg = controller_cfg["options"];
+            for (auto it = options_cfg.begin(); it != options_cfg.end(); ++it) {
+                const std::string &name = it.key();
+                std::string value = config_value_to_option_string(it.value());
+                set_option(name, value);
+            }
+        }
+    }
+    if (cfg.contains("algorithm")) {
+        if (const auto &algorithm_cfg = cfg["algorithm"]; algorithm_cfg.contains("info")) {
+            const auto &info_cfg = algorithm_cfg["info"];
+            alg_name = info_cfg.value("name", alg_name);
+            opt_type = info_cfg.value("type", opt_type);
+            alg = nullptr;
+            find_algorithm();
+            if (alg == nullptr)
+                throw std::invalid_argument("Unknown algorithm: " + alg_name + " " + opt_type);
+            alg->register_options(cli_options);
+            if (algorithm_cfg.contains("options")) {
+                const auto &options_cfg = algorithm_cfg["options"];
+                for (auto it = options_cfg.begin(); it != options_cfg.end(); ++it) {
+                    const std::string &name = it.key();
+                    std::string value = config_value_to_option_string(it.value());
+                    alg->set_option(name, value);
+                }
+            }
+        }
+        if (cfg.contains("problem")) {
+            if (const auto &problem_cfg = cfg["problem"]; problem_cfg.contains("info")) {
+                const auto &info_cfg = problem_cfg["info"];
+                prob_name = info_cfg.value("name", prob_name);
+                opt_type = info_cfg.value("type", opt_type);
+                prob = nullptr;
+                find_problem();
+                if (prob == nullptr)
+                    throw std::invalid_argument("Unknown problem: " + prob_name + " " + opt_type);
+                prob->register_options(cli_options);
+                if (problem_cfg.contains("options")) {
+                    const auto &options_cfg = problem_cfg["options"];
+                    for (auto it = options_cfg.begin(); it != options_cfg.end(); ++it) {
+                        const std::string &name = it.key();
+                        std::string value = config_value_to_option_string(it.value());
+                        prob->set_option(name, value);
+                    }
+                }
+            }
+        }
+    }
+}
+
+void controller::write_config() const {
+    nlohmann::json j_file, j_controller;
+    j_controller["info"] = json_info();
+    j_controller["options"] = json_options();
+    j_file["controller"] = j_controller;
+    if (alg != nullptr) {
+        nlohmann::json j_alg;
+        j_alg["info"] = alg->json_info();
+        j_alg["options"] = alg->json_options();
+        j_file["algorithm"] = j_alg;
+    }
+    if (prob != nullptr) {
+        nlohmann::json j_prob;
+        j_prob["info"] = prob->json_info();
+        j_prob["options"] = prob->json_options();
+        j_file["problem"] = j_prob;
+    }
+    const std::string file_name = label + "_config.json.gz";
+    gzFile file = gzopen(file_name.c_str(), "wb");
+    if (!file)
+        throw std::runtime_error("Cannot open config file: " + file_name);
+
+    std::string data = j_file.dump(4) + "\n";
+
+    if (gzwrite(file, data.data(), data.size()) == 0) {
+        gzclose(file);
+        throw std::runtime_error("Failed to write gz file: " + file_name);
+    }
+
+    gzclose(file);
+}
+
+void controller::parse_options() {
+    register_options(cli_options);
+    cli_options.allow_unrecognised_options();
+    try {
+        parse_result = cli_options.parse(argc, argv);
+    } catch (const std::exception &e) {
+        throw std::invalid_argument(std::string("Failed to parse command-line options: ") +
+                                    e.what());
+    }
+
+    // If user specified algorithm/problem on the command line, try to find them
+    find_algorithm();
+    find_problem();
+
+    if (prob != nullptr)
+        prob->register_options(cli_options);
+    if (alg != nullptr)
+        alg->register_options(cli_options);
+
+    try {
+        parse_result = cli_options.parse(argc, argv);
+    } catch (const std::exception &e) {
+        throw std::invalid_argument(
+            std::string(
+                "Failed to parse command-line options after registering component options: ") +
+            e.what());
+    }
+
+    if (!parse_result.unmatched().empty())
+        throw std::invalid_argument("Invalid parameter: " + parse_result.unmatched()[0]);
+    if (prob != nullptr)
+        label += "_" + prob_name;
+    if (alg != nullptr)
+        label += "_" + alg_name;
+}
+
+void controller::print_help() const {
+    std::cout << cli_options.help() << std::endl;
+    std::cout << " Algorithms:" << std::endl << std::left;
+    for (const auto &a : alg_list)
+        std::cout << "  " << std::setw(12) << a->get_name() << std::setw(10) << a->get_type()
+                  << a->get_desc() << std::endl;
+    std::cout << std::endl << " Problems:" << std::endl << std::left;
+    for (const auto &p : prob_list)
+        std::cout << "  " << std::setw(12) << p->get_name() << std::setw(10) << p->get_type()
+                  << p->get_desc() << std::endl;
+}
+
+void controller::thread() {
+    try {
+        while (true) {
+            bool test_result = false;
+            size_t run_idx;
+
+#ifdef USE_MPI
+            if (mpi_mode == "run" && num_nodes > 1) {
+                if (!mpi_take_run_index(run_idx))
+                    return;
+            } else {
+                // Non-MPI path: atomically take next_run under mutex
+                {
+                    std::lock_guard<std::mutex> lock(m);
+                    run_idx = next_idx;
+                    next_idx++;
+                }
+            }
+#else
+            {
+                std::lock_guard lock(m);
+                run_idx = next_idx;
+                next_idx++;
+            }
+#endif
+            std::chrono::time_point<std::chrono::system_clock> start_time =
+                std::chrono::system_clock::now();
+
+            if (run_idx >= to_do.size()) {
+                return;
+            }
+
+            const size_t run = to_do[run_idx].run;
+            std::unique_ptr<problem> run_prob = std::move(to_do[run_idx].prob);
+            const std::unique_ptr<algorithm> run_alg = std::move(to_do[run_idx].alg);
+            std::string run_label = label;
+            if (to_do[run_idx].label.length() > 0)
+                run_label += "_" + to_do[run_idx].label;
+            nlohmann::json j_label = to_do[run_idx].j_label;
+
+            if (test && run_alg == nullptr) {
+                test_result = run_prob->test();
+            } else {
+                run_alg->set_label(run_label + "_run" + std::to_string(run));
+                run_alg->set_seed(run);
+                run_alg->run(run_prob);
+            }
+
+            // Write results / messages under lock to avoid interleaving
+            std::lock_guard lock(m);
+            if (test && run_alg == nullptr) {
+                std::cout << std::left;
+                std::cout << std::setw(20) << run_prob->get_name()
+                          << (test_result ? "PASSED" : "FAILED") << std::endl;
+            } else {
+                nlohmann::json j_result = run_alg->get_result();
+                if (!j_label.is_null())
+                    j_result.update(j_label);
+
+                std::string j_result_str = j_result.dump();
+                if (current_result > 0)
+                    gzputs(gz_file_runs, ",\n");
+                gzputs(gz_file_runs, j_result_str.c_str());
+                const int rc = gzflush(gz_file_runs, Z_SYNC_FLUSH);
+                if (rc != Z_OK)
+                    throw std::runtime_error("Failed to flush gzipped output file");
+
+                current_result++;
+                std::cout << "Run " << run << " " << std::left << std::setw(45) << run_label << " "
+                          << std::setw(12)
+                          << std::to_string(std::chrono::duration<double>(
+                                                std::chrono::system_clock::now() - start_time)
+                                                .count()) +
+                                 " sec ";
+                if (test) {
+                    if (run_alg->get_target_reached())
+                        std::cout << "PASSED";
+                    else
+                        std::cout << "FAILED";
+                }
+                std::cout << std::endl << std::flush;
+            }
+        }
+    } catch (const std::exception &e) {
+        std::cerr << "> Error: " << e.what() << std::endl;
+        error_occurred.store(true, std::memory_order_relaxed);
+    } catch (...) {
+        std::cerr << "> Unknown exception" << std::endl;
+        error_occurred.store(true, std::memory_order_relaxed);
+    }
+}
+
+void controller::do_runs() {
+#ifdef USE_MPI
+    for (const auto &a : alg_list) {
+        if (mpi_mode == "alg" && num_nodes > 1)
+            a->set_mpi(true);
+        else
+            a->set_mpi(false);
+        a->set_num_nodes(num_nodes);
+        a->set_node_rank(node_rank);
+    }
+#endif
+
+    if (num_runs > 0) {
+        if (alg == nullptr)
+            throw std::invalid_argument("Algorithm is required for performing runs");
+        if (prob == nullptr)
+            throw std::invalid_argument("Problem is required for performing runs");
+        if (first_run == 0)
+            throw std::invalid_argument("First run is 0");
+        for (size_t i = first_run; i < first_run + num_runs; i++)
+            to_do.emplace_back(problem::run_t{i, prob->clone(), alg->clone(), "", {}});
+    } else if (benchmark) {
+        if (alg == nullptr)
+            throw std::invalid_argument("Algorithm is required for benchmarking");
+        if (prob == nullptr)
+            throw std::invalid_argument("Problem is required for benchmarking");
+        prob->benchmark(alg, to_do);
+    } else if (test) {
+        for (auto &t : test_list)
+            to_do.emplace_back(problem::run_t(1, std::move(std::get<0>(t)),
+                                              std::move(std::get<1>(t)), std::move(std::get<2>(t)),
+                                              {}));
+    }
+
+    next_idx = 0;
+#ifdef USE_MPI
+    mpi_dynamic_dispatch = (mpi_mode == "run" && num_nodes > 1);
+    {
+        std::lock_guard<std::mutex> lock(mpi_dispatch_mutex);
+        mpi_dispatch_done = false;
+        mpi_dispatch_error = nullptr;
+        mpi_run_queue.clear();
+    }
+    mpi_next_idx = 0;
+#endif
+
+#ifdef USE_MPI
+    if ((mpi_mode != "run" && mpi_mode != "alg" && !mpi_mode.empty()) ||
+        (mpi_mode.empty() && num_nodes > 1))
+        throw std::runtime_error("Value of parameter mpi: " + mpi_mode);
+    if (mpi_dynamic_dispatch) {
+        mpi_check(MPI_Win_create((node_rank == 0) ? &mpi_next_idx : nullptr,
+                                 (node_rank == 0) ? sizeof(mpi_next_idx) : 0, sizeof(mpi_next_idx),
+                                 MPI_INFO_NULL, MPI_COMM_WORLD, &win),
+                  "MPI_Win_create");
+        mpi_check(MPI_Win_set_errhandler(win, MPI_ERRORS_RETURN), "MPI_Win_set_errhandler");
+        mpi_check(MPI_Win_lock_all(0, win), "MPI_Win_lock_all");
+    }
+#endif
+
+    const std::string filename = label + "_runs.json.gz";
+    gz_file_runs = gzopen(filename.c_str(), "wt");
+    if (gz_file_runs == nullptr)
+        throw std::runtime_error("Cannot open output file: " + filename);
+    gzputs(gz_file_runs, "[\n");
+
+    current_result = 0;
+    std::thread mpi_dispatch_thread;
+#ifdef USE_MPI
+    if (mpi_dynamic_dispatch)
+        mpi_dispatch_thread = std::thread(&controller::mpi_dispatch_loop, this);
+#endif
+
+    std::vector<std::thread> thread;
+    for (size_t i = 0; i < num_threads; i++)
+        thread.emplace_back(&controller::thread, this);
+    for (size_t i = 0; i < num_threads; i++)
+        thread[i].join();
+
+#ifdef USE_MPI
+    if (mpi_dispatch_thread.joinable())
+        mpi_dispatch_thread.join();
+    if (mpi_dynamic_dispatch) {
+        mpi_check(MPI_Win_unlock_all(win), "MPI_Win_unlock_all");
+        mpi_check(MPI_Win_free(&win), "MPI_Win_free");
+    }
+#endif
+
+    gzputs(gz_file_runs, "\n]\n");
+    gzclose(gz_file_runs);
+}
+
+int controller::run() {
+    try {
+        parse_options();
+#ifdef USE_MPI
+        init_mpi();
+#endif
+        if (parse_result.count("config"))
+            read_config();
+        if (parse_result.arguments().empty() || parse_result.count("help"))
+            print_help();
+        if (parse_result.count("info"))
+            print_info();
+        if (parse_result.count("version"))
+            print_version();
+        if (alg != nullptr && prob != nullptr)
+            write_config();
+        do_runs();
+    } catch (const std::exception &e) {
+        std::cerr << "> Error: " << e.what() << std::endl;
+        error_occurred.store(true, std::memory_order_relaxed);
+    } catch (...) {
+        std::cerr << "> Unknown exception" << std::endl;
+        error_occurred.store(true, std::memory_order_relaxed);
+    }
+    return error_occurred ? 1 : 0;
+}
+
+void controller::print_info() {
+    interface::print_info();
+    if (prob != nullptr)
+        prob->print_info();
+    if (alg != nullptr)
+        alg->print_info();
+}
+} // namespace ssce::core
