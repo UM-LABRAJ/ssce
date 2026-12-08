@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18...4.0)
-project(ssce LANGUAGES CXX)
+project(ssce VERSION 1.0.0 LANGUAGES CXX)
 include(CheckCXXCompilerFlag)
 include(CheckLanguage)
 include(GNUInstallDirs)
@@ -107,10 +107,10 @@ if(GIT_FOUND)
     )
 endif()
 
-set(VERSION_MAJOR 0)
-set(VERSION_MINOR 0)
-set(VERSION_PATCH 0)
-set(VERSION_STRING "0.0.0")
+# Default version from project(); a git tag vX.Y.Z overrides it.
+set(VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
+set(VERSION_MINOR ${PROJECT_VERSION_MINOR})
+set(VERSION_PATCH ${PROJECT_VERSION_PATCH})
 
 if(GIT_DESCRIBE MATCHES
         "^v([0-9]+)\\.([0-9]+)\\.([0-9]+)(-.+)?$")
