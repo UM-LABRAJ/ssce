@@ -32,20 +32,20 @@ being practical on **personal computers**.
 
 ## Key capabilities
 
-- Fast experimentation with stochastic solvers through a simple CLI.
-- Unified framework for algorithms and problems.
+- Fast experimentation with stochastic solvers through a simple CLI ([Doc](docs/cli.md)).
+- Unified framework for algorithms and problems ([Doc](docs/framework.md)).
 - Parallel execution at multiple levels:
-  - multi-threaded runs (`--threads`),
-  - multi-threaded algorithm run (`--algThreads`),
-  - CUDA evaluation backend (`--eval cuda`),
+  - multi-threaded runs (`--threads`, [Doc](docs/multi-threaded-runs.md)),
+  - multi-threaded algorithm run (`--algThreads`, [Doc](docs/multi-threaded-run.md)),
+  - CUDA evaluation backend (`--eval cuda`, [Doc](docs/cuda.md)),
   - MPI distributed execution,
-    - distributed runs (`--mpi run`),
-    - distributed algorithm (`--mpi alg`).
-- Reproducibility and analysis support via JSON outputs:
+    - distributed runs (`--mpi run`, [Doc](docs/mpi-runs.md)),
+    - distributed algorithm (`--mpi alg`, [Doc](docs/mpi-run.md)).
+- Reproducibility and analysis support via JSON outputs ([Doc](docs/outputs.md)):
   - `<label>_config.json.gz`
   - `<label>_runs.json.gz`
   - per-run log files when `--log` is enabled.
-- Benchmarking (`--benchmark`).
+- Benchmarking (`--benchmark`, [Doc](docs/benchmarking.md)).
 
 ### Real Parameters Single Objective Bound Constrained optimization problems (`rpsobc`)
 
