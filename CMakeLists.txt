@@ -1,5 +1,12 @@
 cmake_minimum_required(VERSION 3.18...4.0)
 project(ssce VERSION 1.0.0 LANGUAGES CXX)
+
+# Install into the build directory unless CMAKE_INSTALL_PREFIX is given explicitly.
+# Must be set before GNUInstallDirs, which derives CMAKE_INSTALL_FULL_* from it.
+if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+    set(CMAKE_INSTALL_PREFIX "${CMAKE_BINARY_DIR}" CACHE PATH "Installation prefix" FORCE)
+endif()
+
 include(CheckCXXCompilerFlag)
 include(CheckLanguage)
 include(GNUInstallDirs)
