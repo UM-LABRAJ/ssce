@@ -143,8 +143,6 @@ void controller::init_mpi() {
         mpi_ret = MPI_Comm_rank(MPI_COMM_WORLD, &node_rank);
         if (mpi_ret != 0)
             throw std::runtime_error("MPI_Comm_rank returned nonzero value!");
-        interface::add_info("MPI version",
-                            std::to_string(MPI_VERSION) + "." + std::to_string(MPI_SUBVERSION));
         interface::add_info("number of nodes", std::to_string(num_nodes));
         interface::add_info("node number", std::to_string(node_rank));
         label = "n" + std::to_string(node_rank) + "_" + label;
@@ -182,6 +180,19 @@ void controller::add_info() {
         if (cudaError_t err = cudaGetDeviceProperties(&prop, i))
             throw std::runtime_error(std::string(cudaGetErrorString(err)));
         interface::add_info("CUDA device " + std::to_string(i + 1), prop.name);
+    }
+#endif
+#ifdef USE_MPI
+    // MPI_VERSION is a compile-time constant and MPI_Get_library_version may be called
+    // before MPI_Init, so MPI info is available even without --mpi.
+    interface::add_info("MPI version",
+                        std::to_string(MPI_VERSION) + "." + std::to_string(MPI_SUBVERSION));
+    char mpi_lib[MPI_MAX_LIBRARY_VERSION_STRING];
+    int mpi_lib_len = 0;
+    if (MPI_Get_library_version(mpi_lib, &mpi_lib_len) == MPI_SUCCESS) {
+        std::string lib(mpi_lib, mpi_lib_len);
+        lib = lib.substr(0, lib.find_first_of(",\n"));
+        interface::add_info("MPI library", lib);
     }
 #endif
     interface::add_info("cxxopts", std::to_string(cxxopts::version.major) + "." +
