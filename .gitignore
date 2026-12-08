@@ -16,5 +16,5 @@ latex/
 *.swp
 
 
-# Wiki (cloned by CMake)
+# Old local wiki clone (documentation is now in docs/)
 wiki/
