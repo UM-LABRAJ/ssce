@@ -296,7 +296,7 @@ class de final : public ssce::core::rpsobc::algorithm {
 
 ## Documentation
 
-Documentation is available in the project wiki: 👉 [here](../../wikis)
+Documentation is available in the [`docs`](docs/README.md) directory.
 
 ## License
 

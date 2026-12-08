@@ -90,19 +90,6 @@ set(JSON_DIR "${EXTERNAL_DIR}/json")
 check_and_update_submodule(${CXXOPTS_DIR} https://github.com/jarro2783/cxxopts.git)
 check_and_update_submodule(${JSON_DIR} https://github.com/nlohmann/json.git)
 
-set(WIKI_DIR "${CMAKE_SOURCE_DIR}/wiki")
-if(NOT EXISTS ${WIKI_DIR})
-    execute_process(
-            COMMAND git remote get-url origin
-            OUTPUT_VARIABLE REPO_URL
-            OUTPUT_STRIP_TRAILING_WHITESPACE
-    )
-    string(REPLACE ".git" ".wiki.git" WIKI_URL "${REPO_URL}")
-    execute_process(COMMAND git clone ${WIKI_URL} ${WIKI_DIR})
-else()
-    message(STATUS "Wiki directory already exists.")
-endif()
-
 file(GLOB CORE ${CORE} src/ssce/core/*.cpp)
 file(GLOB CORE ${CORE} src/ssce/core/rpsobc/*.cpp)
 file(GLOB CORE ${CORE} src/ssce/core/rpsobc/evaluator/*.cpp)
