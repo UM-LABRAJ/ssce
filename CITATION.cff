@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+title: >-
+  Scalable Environment for Parallel Population-Based
+  Optimization
+message: 'If you use this work, please cite it as follows:'
+type: software
+authors:
+  - family-names: Bošković
+    given-names: Borko
+    orcid: 'https://orcid.org/0000-0002-7595-2845'
+  - family-names: Pšeničnik
+    given-names: Blaž
+    orcid: 'https://orcid.org/0009-0000-1598-8056'
+  - family-names: Popič
+    given-names: Jan
+    orcid: 'https://orcid.org/0000-0002-7156-7050'
+  - family-names: Brest
+    given-names: Aljaž
+    orcid: 'https://orcid.org/0009-0008-7830-2304'
+  - family-names: Brest
+    given-names: Janez
+    orcid: 'https://orcid.org/0000-0001-5864-3533'
+identifiers:
+  - type: doi
+    value: 10.48550/arXiv.2612.20673
+    description: arXiv
+repository-code: 'https://github.com/UM-LABRAJ/ssce'
+url: 'https://labraj.feri.um.si/'
+license: GPL-3.0
+commit: Release v1.0.0
+version: v1.0.0
+date-released: '2026-12-15'

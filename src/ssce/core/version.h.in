@@ -1,0 +1,29 @@
+/**
+ * @file        version.h.in
+ * @author      Borko Bošković
+ * @email       borko.boskovic@um.si
+ * @copyright   (c) 2026
+ * @license     GPL-3.0-only
+ *
+ * This file is part of Scalable Stochastic Computing Environment.
+ *
+ * Scalable Stochastic Computing Environment is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3 as published by the Free Software
+ * Foundation.
+ *
+ * Scalable Stochastic Computing Environment is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ * PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with this program.  If
+ * not, see <https://www.gnu.org/licenses/>.
+ */
+#pragma once
+
+// clang-format off
+#define SSCE_VERSION_MAJOR @VERSION_MAJOR@
+#define SSCE_VERSION_MINOR @VERSION_MINOR@
+#define SSCE_VERSION_PATCH @VERSION_PATCH@
+
+#define SSCE_VERSION_STRING "@VERSION_STRING@"
+// clang-format on
