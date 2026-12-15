@@ -1,0 +1,20 @@
+# Build
+build/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.so
+
+# Doxygen output
+html/
+latex/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+
+# Old local wiki clone (documentation is now in docs/)
+wiki/
