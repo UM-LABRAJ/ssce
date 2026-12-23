@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cstring>
 #include <cuda_runtime.h>
+#include <numeric>
 #include <stdexcept>
 #include <thread>
 
@@ -72,7 +73,7 @@ void cuda::configure() {
 cuda::~cuda() { free_slots(); }
 
 void cuda::select_device(const size_t tid) const {
-    cudaSetDevice(static_cast<int>(devices_[tid % devices_.size()]));
+    CUDA_CHECK(cudaSetDevice(static_cast<int>(devices_[tid % devices_.size()])));
 }
 
 void cuda::add_slot(const size_t tid, const size_t ck) {
