@@ -1191,6 +1191,7 @@ bool cec17::test() const {
                 pop1.load(v, std::vector(D, (v - 1) * 10.0), t_fv[f - 1][idx_D][v]);
             core::rpsobc::population pop2(pop1);
             core::rpsobc::evaluator::cpu cpu(dynamic_cast<problem &>(*prob), num_threads, Np);
+            pop2.invalidate_fitness();
             cpu.async_evaluate(pop2, 0, pop2.size(), tid);
             cpu.wait_for_evaluation(tid);
             if (!pop1.app_equal(pop2)) {
@@ -1204,6 +1205,7 @@ bool cec17::test() const {
                 prob->set_gpu_mode(mode);
                 core::rpsobc::evaluator::cuda cuda(dynamic_cast<problem &>(*prob), num_threads, Np,
                                                    {0});
+                pop2.invalidate_fitness();
                 cuda.async_evaluate(pop2, 0, pop2.size(), tid);
                 cuda.wait_for_evaluation(tid);
                 if (!pop1.app_equal(pop2)) {

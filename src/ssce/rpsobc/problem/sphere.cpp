@@ -74,6 +74,7 @@ bool sphere::test() const {
     core::rpsobc::population pop2(pop1);
 
     core::rpsobc::evaluator::cpu cpu(dynamic_cast<problem &>(*prob), num_threads, Np);
+    pop2.invalidate_fitness();
     cpu.async_evaluate(pop2, 0, pop2.size(), tid);
     cpu.wait_for_evaluation(tid);
 
@@ -89,6 +90,7 @@ bool sphere::test() const {
          mode = static_cast<gpu_mode_t>(static_cast<int>(mode) + 1)) {
         prob->set_gpu_mode(mode);
         core::rpsobc::evaluator::cuda cuda(dynamic_cast<problem &>(*prob), num_threads, Np, {0});
+        pop2.invalidate_fitness();
         cuda.async_evaluate(pop2, 0, pop2.size(), tid);
         cuda.wait_for_evaluation(tid);
         if (!pop1.app_equal(pop2)) {

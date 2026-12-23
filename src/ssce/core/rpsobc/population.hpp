@@ -21,6 +21,7 @@
 #define SSCE_CORE_RPSOBC_POPULATION_H
 
 #include <algorithm>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -193,6 +194,17 @@ class population {
     void load(const size_t i, const std::vector<double> &p, const double f) {
         std::ranges::copy(p, data.data() + i * D_);
         fitness[i] = f;
+    }
+
+    /**
+     * @brief Overwrite all fitness values with a value that is never a valid result.
+     *
+     * Used in tests before an evaluation, so that values the evaluator does not write are
+     * detected. The largest double is used instead of NaN, because -Ofast allows the compiler to
+     * assume that NaN does not occur.
+     */
+    void invalidate_fitness() noexcept {
+        std::ranges::fill(fitness, std::numeric_limits<double>::max());
     }
 
     /**
