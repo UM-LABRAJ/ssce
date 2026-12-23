@@ -191,7 +191,10 @@ class problem : public interface {
      * @brief Set the GPU evaluation mode for CUDA evaluation.
      * @param mode  GPU evaluation mode to use (thread, warp, block)
      */
-    void set_gpu_mode(const gpu_mode_t mode) { gpu_mode = mode; }
+    void set_gpu_mode(const gpu_mode_t mode) {
+        gpu_mode = mode;
+        cuda_mode = gpu_mode_to_string(mode); // init() sets gpu_mode from cuda_mode.
+    }
 
     /**
      * @brief Get the list of GPU indices to use for CUDA evaluation.

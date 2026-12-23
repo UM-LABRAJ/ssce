@@ -324,7 +324,8 @@ Run 11 ssce_n0_CEC13LSGO_jDE_fun1                     121.264138 sec
 
 The results are also saved as defined in the technical report.
 
-You can also run tests to verify the correctness of the problem/algorithm implementation.
+You can also run tests to verify the correctness of the problem/algorithm implementation. If any test
+fails, the exit code is 1.
 
 ```bash
 $ ./ssce -t

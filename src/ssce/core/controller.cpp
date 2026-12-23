@@ -514,6 +514,8 @@ void controller::thread() {
                 std::cout << std::left;
                 std::cout << std::setw(20) << run_prob->get_name()
                           << (test_result ? "PASSED" : "FAILED") << std::endl;
+                if (!test_result)
+                    error_occurred.store(true, std::memory_order_relaxed);
             } else {
                 nlohmann::json j_result = run_alg->get_result();
                 if (!j_label.is_null())
@@ -537,8 +539,10 @@ void controller::thread() {
                 if (test) {
                     if (run_alg->get_target_reached())
                         std::cout << "PASSED";
-                    else
+                    else {
                         std::cout << "FAILED";
+                        error_occurred.store(true, std::memory_order_relaxed);
+                    }
                 }
                 std::cout << std::endl << std::flush;
             }
