@@ -197,7 +197,7 @@ class population {
 
     /**
      * @brief Check if the fitness values in this population are approximately equal to those in
-     * another population within a given index range.
+     * another population within a given index range. NaN and infinite values never match.
      * @param pop Population to compare with.
      * @param start Starting index of the range to compare (inclusive).
      * @param end Ending index of the range to compare (exclusive).

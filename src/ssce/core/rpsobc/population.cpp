@@ -18,11 +18,20 @@
  */
 
 #include "population.hpp"
+#include <bit>
+#include <cstdint>
 #include <iomanip>
 #include <iostream>
 #include <numeric>
 
 namespace ssce::core::rpsobc {
+namespace {
+/// Check the exponent bits, because -Ofast allows the compiler to optimize std::isfinite away.
+bool is_finite(const double v) {
+    constexpr uint64_t exponent = 0x7ff0000000000000ULL;
+    return (std::bit_cast<uint64_t>(v) & exponent) != exponent;
+}
+} // namespace
 
 void population::erase_solution(const size_t n) {
     const size_t N = size();
@@ -149,7 +158,7 @@ bool population::app_equal(const population &pop, const size_t start, size_t end
         const double diff = std::abs(this->fit(i) - pop.fit(i));
         if (const double tol =
                 std::max(1e-9, 1e-6 * std::max(std::abs(this->fit(i)), std::abs(pop.fit(i))));
-            diff > tol) {
+            !is_finite(this->fit(i)) || !is_finite(pop.fit(i)) || diff > tol) {
             std::cerr << std::setprecision(15) << "Different values (" << i << "): " << this->fit(i)
                       << " / " << pop.fit(i) << " diff: " << diff << " tol: " << tol << std::endl;
             passed = false;
