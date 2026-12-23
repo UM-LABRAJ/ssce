@@ -115,7 +115,8 @@ class controller : public interface {
      * @brief Register a problem instance of type Problem.
      *
      * The problem is constructed with the forwarded arguments and stored
-     * in the internal problem list.
+     * in the internal problem list. Its test case uses a clone, because the
+     * arguments can be forwarded only once.
      *
      * @tparam Problem Problem class deriving from ssce::core::problem
      * @tparam Args Constructor argument types
@@ -124,9 +125,9 @@ class controller : public interface {
     template <typename Problem, typename... Args> void add_problem(Args &&...args) {
         static_assert(std::is_base_of_v<problem, Problem>,
                       "Problem must derive from ssce::core::problem");
-        prob_list.emplace_back(std::make_shared<Problem>(std::forward<Args>(args)...));
-        std::unique_ptr<problem> p = std::make_unique<Problem>(std::forward<Args>(args)...);
-        test_list.emplace_back(std::move(p), nullptr, "Test " + p->get_name());
+        auto p = std::make_shared<Problem>(std::forward<Args>(args)...);
+        prob_list.push_back(p);
+        test_list.emplace_back(p->clone(), nullptr, "Test " + p->get_name());
     }
 
     /**
