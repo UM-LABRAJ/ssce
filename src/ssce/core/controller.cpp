@@ -484,8 +484,8 @@ void controller::thread() {
                 next_idx++;
             }
 #endif
-            std::chrono::time_point<std::chrono::system_clock> start_time =
-                std::chrono::system_clock::now();
+            std::chrono::time_point<std::chrono::steady_clock> start_time =
+                std::chrono::steady_clock::now();
 
             if (run_idx >= to_do.size()) {
                 return;
@@ -533,7 +533,7 @@ void controller::thread() {
                 std::cout << "Run " << run << " " << std::left << std::setw(45) << run_label << " "
                           << std::setw(12)
                           << std::to_string(std::chrono::duration<double>(
-                                                std::chrono::system_clock::now() - start_time)
+                                                std::chrono::steady_clock::now() - start_time)
                                                 .count()) +
                                  " sec ";
                 if (test) {

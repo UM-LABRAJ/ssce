@@ -109,7 +109,7 @@ bool algorithm::run(std::unique_ptr<problem> &run_prob) {
 
 void algorithm::init() {
     prob_name = prob->get_name();
-    start_time = std::chrono::system_clock::now();
+    start_time = std::chrono::steady_clock::now();
 #ifdef USE_MPI
     if (is_mpi())
         mpi_stop = false;
@@ -138,7 +138,7 @@ void algorithm::init() {
 }
 
 void algorithm::finalize() {
-    runtime = std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count();
+    runtime = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count();
     speed = static_cast<size_t>(static_cast<double>(nfes) / runtime);
     if (get_log_level() >= 1) {
         if (!sampling())
@@ -151,7 +151,7 @@ void algorithm::finalize() {
 }
 
 void algorithm::best_solution(const size_t num_logs) {
-    const auto end = std::chrono::high_resolution_clock::now();
+    const auto end = std::chrono::steady_clock::now();
     runtime = std::chrono::duration<double>(end - start_time).count();
     b_runtime = runtime;
     b_nfes = nfes;
@@ -188,7 +188,7 @@ bool algorithm::next_iteration() {
 }
 
 void algorithm::write_log() {
-    const auto end = std::chrono::high_resolution_clock::now();
+    const auto end = std::chrono::steady_clock::now();
     runtime = std::chrono::duration<double>(end - start_time).count();
     speed = static_cast<size_t>(static_cast<double>(nfes) / runtime);
     if (first_log) {

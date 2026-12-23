@@ -310,7 +310,7 @@ class algorithm : public interface {
 
     /** @brief Get elapsed runtime in seconds since the start of the run. */
     double get_runtime() const {
-        return std::chrono::duration<double>(std::chrono::system_clock::now() - start_time).count();
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count();
     }
 
     /** @brief Check whether the algorithm should stop (timeout or external). */
@@ -347,7 +347,7 @@ class algorithm : public interface {
     std::unique_ptr<problem> prob{nullptr};        ///< Problem instance
     std::vector<size_t> sampling_nfes_{};          ///< NFEs values for sampling logs
     gzFile gz_file;                                ///< Gzipped log file stream
-    std::chrono::time_point<std::chrono::system_clock> start_time; ///< Run start time
+    std::chrono::time_point<std::chrono::steady_clock> start_time; ///< Run start time
 
     std::unique_ptr<core::barrier> sync_point; ///< Section sync barrier
     size_t first_log{true};                    ///< Current log entry index
