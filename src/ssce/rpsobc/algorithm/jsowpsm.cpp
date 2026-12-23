@@ -312,14 +312,12 @@ void jsowpsm::update_memory() {
 
 void jsowpsm::reduce_population() {
     constexpr int64_t min_Np = 4;
-    const double rtm = get_runtime();
-    const size_t plan_pop_size = static_cast<size_t>(std::round(
-        std::min((static_cast<double>(min_Np - max_Np) / static_cast<double>(get_nfes_lmt())) *
-                         static_cast<double>(get_nfes()) +
-                     static_cast<double>(max_Np),
-                 (static_cast<double>(min_Np - max_Np) / static_cast<double>(get_runtime_lmt())) *
-                         get_runtime() +
-                     static_cast<double>(max_Np))));
+    // Limits can be exceeded, so the consumed share is bounded by 1.
+    const double progress = std::min(
+        1.0, std::max(static_cast<double>(get_nfes()) / static_cast<double>(get_nfes_lmt()),
+                      get_runtime() / static_cast<double>(get_runtime_lmt())));
+    const auto plan_pop_size = static_cast<size_t>(
+        std::round(static_cast<double>(max_Np) + static_cast<double>(min_Np - max_Np) * progress));
     if (pop.size() > plan_pop_size) {
         size_t reduction = pop.size() - plan_pop_size;
         if (pop.size() - reduction < min_Np)
@@ -329,11 +327,7 @@ void jsowpsm::reduce_population() {
         children.resize(pop.size(), get_D());
         sorted_idx.resize(pop.size());
         archive.resize(static_cast<size_t>(static_cast<double>(pop.size()) * arc_rate));
-        best_rate =
-            std::min(g_best_rate * (1.0 - 0.5 * static_cast<double>(get_nfes()) /
-                                              static_cast<double>(get_nfes_lmt())),
-                     // jSO
-                     g_best_rate * (1.0 - 0.5 * rtm / static_cast<double>(get_runtime_lmt())));
+        best_rate = g_best_rate * (1.0 - 0.5 * progress); // jSO
         if (arc_ind_count > archive.size())
             arc_ind_count = archive.size();
     }
