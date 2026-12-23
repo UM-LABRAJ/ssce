@@ -32,7 +32,7 @@ void algorithm::register_options(cxxopts::Options &options) {
     add_option(options, "samplingNFEs", "NFEs values for sampling", sampling_nfes_, {});
 }
 
-void algorithm::run(std::unique_ptr<problem> &run_prob) {
+bool algorithm::run(std::unique_ptr<problem> &run_prob) {
     std::condition_variable_any cv;
     std::mutex m;
     bool finished = false;
@@ -74,6 +74,7 @@ void algorithm::run(std::unique_ptr<problem> &run_prob) {
         cv.notify_all();
         finalize();
         timer.join();
+        return true;
     } catch (const std::exception &e) {
         stop = true;
         break_barrier();
@@ -103,6 +104,7 @@ void algorithm::run(std::unique_ptr<problem> &run_prob) {
         std::cerr << "> Unknown exception" << std::endl;
         error_occurred.store(true, std::memory_order_relaxed);
     }
+    return false;
 }
 
 void algorithm::init() {

@@ -211,8 +211,9 @@ class algorithm : public interface {
      * the algorithm's internal workflow (init/main/finalize).
      *
      * @param run_prob unique_ptr to a problem instance (moved)
+     * @return True if the run completed, false if it failed. The error is printed.
      */
-    void run(std::unique_ptr<problem> &run_prob);
+    bool run(std::unique_ptr<problem> &run_prob);
 
   protected:
     /**

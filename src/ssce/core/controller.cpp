@@ -20,6 +20,7 @@
 #include "controller.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -430,6 +431,28 @@ void controller::print_help() const {
                   << p->get_desc() << std::endl;
 }
 
+void controller::abort_mpi() {
+#ifdef USE_MPI
+    int initialized = 0;
+    MPI_Initialized(&initialized);
+    if (initialized)
+        MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+#endif
+}
+
+void controller::abort_program(const std::string &message) {
+    // The lock is never released, so other threads cannot write results or messages anymore.
+    m.lock();
+    std::cout << std::flush;
+    std::cerr << "> " << message << ", terminating the program" << std::endl;
+    // Keep the results of completed runs readable.
+    gzputs(gz_file_runs, "\n]\n");
+    gzclose(gz_file_runs);
+    abort_mpi();
+    // Other threads can still be running, so destructors must not be called.
+    std::_Exit(EXIT_FAILURE);
+}
+
 void controller::thread() {
     try {
         while (true) {
@@ -475,7 +498,8 @@ void controller::thread() {
             } else {
                 run_alg->set_label(run_label + "_run" + std::to_string(run));
                 run_alg->set_seed(run);
-                run_alg->run(run_prob);
+                if (!run_alg->run(run_prob))
+                    abort_program("Run " + std::to_string(run) + " (" + run_label + ") failed");
             }
 
             // Write results / messages under lock to avoid interleaving
@@ -514,11 +538,9 @@ void controller::thread() {
             }
         }
     } catch (const std::exception &e) {
-        std::cerr << "> Error: " << e.what() << std::endl;
-        error_occurred.store(true, std::memory_order_relaxed);
+        abort_program(std::string("Error: ") + e.what());
     } catch (...) {
-        std::cerr << "> Unknown exception" << std::endl;
-        error_occurred.store(true, std::memory_order_relaxed);
+        abort_program("Unknown exception");
     }
 }
 
@@ -635,9 +657,11 @@ int controller::run() {
     } catch (const std::exception &e) {
         std::cerr << "> Error: " << e.what() << std::endl;
         error_occurred.store(true, std::memory_order_relaxed);
+        abort_mpi();
     } catch (...) {
         std::cerr << "> Unknown exception" << std::endl;
         error_occurred.store(true, std::memory_order_relaxed);
+        abort_mpi();
     }
     return error_occurred ? 1 : 0;
 }

@@ -272,6 +272,19 @@ class controller : public interface {
     void write_config() const;
 
     /**
+     * @brief Print the message and terminate the program immediately, including all MPI nodes. The
+     * results of runs already completed by this node remain saved.
+     * @param message Description of the failure.
+     */
+    [[noreturn]] void abort_program(const std::string &message);
+
+    /**
+     * @brief Terminate all MPI nodes if MPI is initialized. Without this, other nodes would wait
+     * for the failed node forever. Has no effect in runs without MPI.
+     */
+    static void abort_mpi();
+
+    /**
      * @brief Get the label used for output files. In MPI mode, it starts with the node rank, so
      * each node writes its own files.
      */
