@@ -583,6 +583,7 @@ namespace ssce::rpsobc::problem {
                 for (unsigned int i = tid; i < D; i += blockDim.x) {
                     sdata[0][i] = sol[i] - c_optimum[i];
                 }
+            __syncthreads(); // All threads must store the solution before it is read.
             (func[fun])(sdata, D);
             if (tid == 0) f[blockIdx.x] = sdata[1][0];
             __syncthreads();
