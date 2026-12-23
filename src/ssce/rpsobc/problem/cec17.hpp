@@ -26,6 +26,8 @@
 #ifndef SSCE_RPSOBC_PROBLEM_CEC17_H
 #define SSCE_RPSOBC_PROBLEM_CEC17_H
 
+#include <numbers>
+
 #include "ssce/core/rpsobc/evaluator/evaluator.hpp"
 #include "ssce/core/rpsobc/problem.hpp"
 

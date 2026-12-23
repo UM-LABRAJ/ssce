@@ -18,6 +18,7 @@
  */
 
 #include "weierstrass.hpp"
+#include <numbers>
 
 #include "ssce/core/rpsobc/evaluator/cpu.hpp"
 #include "ssce/core/rpsobc/evaluator/cuda.hpp"

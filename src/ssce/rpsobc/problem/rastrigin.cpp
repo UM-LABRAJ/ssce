@@ -18,6 +18,7 @@
  */
 
 #include "rastrigin.hpp"
+#include <numbers>
 #include "ssce/core/rpsobc/evaluator/cpu.hpp"
 #include "ssce/core/rpsobc/evaluator/cuda.hpp"
 #include "ssce/core/rpsobc/population.hpp"

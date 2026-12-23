@@ -26,6 +26,8 @@
 #ifndef SSCE_RPSOBC_PROBLEM_CEC19_H
 #define SSCE_RPSOBC_PROBLEM_CEC19_H
 
+#include <numbers>
+
 #include "ssce/core/rpsobc/problem.hpp"
 
 namespace ssce::rpsobc::problem {
