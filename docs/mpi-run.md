@@ -51,3 +51,7 @@ the best solution and check whether the run should stop.
 
 Algorithm developers do not need to handle MPI: `get_nfes()` and `get_nfes_lmt()` have the same
 meaning with and without it.
+
+> **Note:** Concurrent runs are not supported with `--mpi alg`, because MPI communication of different
+> runs would be mixed. Combining it with `--threads` greater than 1 is rejected with an error. Use
+> `--algThreads` for parallelism within a run, or `--mpi run` to distribute independent runs.

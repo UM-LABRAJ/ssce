@@ -546,6 +546,11 @@ void controller::thread() {
 
 void controller::do_runs() {
 #ifdef USE_MPI
+    // Concurrent runs would mix their collective operations on MPI_COMM_WORLD.
+    if (mpi_mode == "alg" && num_threads > 1)
+        throw std::invalid_argument(
+            "Concurrent runs are not supported with --mpi alg; "
+            "use --threads 1 and --algThreads for parallelism within a run");
     for (const auto &a : alg_list) {
         if (mpi_mode == "alg" && num_nodes > 1)
             a->set_mpi(true);
