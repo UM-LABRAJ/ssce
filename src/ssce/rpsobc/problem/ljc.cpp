@@ -789,6 +789,8 @@ void ljc::register_options(cxxopts::Options &options) {
 }
 
 void ljc::init() {
+    if (N_ < 2)
+        throw std::runtime_error("LJC requires at least 2 atoms (N = " + std::to_string(N_) + ").");
     problem::init();
     size_t D = 3 * N_;
     if (N_ == 2)
@@ -799,11 +801,9 @@ void ljc::init() {
 
     set_min(std::vector<double>(D, -6));
     set_max(std::vector<double>(D, 6));
+    // Without a known target for N, --bkt must never report success.
+    set_bkt_fitness(std::numeric_limits<double>::lowest());
     for (const auto &[fst, snd] : targets) {
-        if (fst > N_) {
-            set_bkt_fitness(std::numeric_limits<double>::lowest());
-            break;
-        }
         if (fst == N_) {
             set_bkt_fitness(snd);
             break;
