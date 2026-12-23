@@ -25,10 +25,6 @@
 
 namespace ssce::core::rpsobc {
 
-#ifndef DATA_DIR
-#define DATA_DIR "."
-#endif
-
 /**
  * @brief A class representing the optimization problem for the RPSO-BC algorithm.
  */

@@ -24,6 +24,7 @@
  */
 
 #include "cec19.hpp"
+#include "data_dir.hpp"
 #include "ssce/core/rpsobc/algorithm.hpp"
 
 #include "ssce/core/rpsobc/evaluator/cpu.hpp"
@@ -33,7 +34,7 @@
 namespace ssce::rpsobc::problem {
 cec19::cec19()
     : problem("CEC19", "CEC Single Objective Bound Constrained Numerical Optimization"), fun(1),
-      dir(std::string(DATA_DIR) + "/rpsobc/") {
+      dir(default_data_dir()) {
     add_info();
 }
 
@@ -52,7 +53,7 @@ void cec19::add_info() {
 void cec19::register_options(cxxopts::Options &options) {
     problem::register_options(options);
     add_option(options, "fun", "Function number", fun, "1");
-    add_option(options, "dir", "Directory of data", dir, std::string(DATA_DIR) + "/rpsobc/");
+    add_option(options, "dir", "Directory of data", dir, default_data_dir());
 }
 
 double cec19::cpu_evaluate(const double x[]) const {

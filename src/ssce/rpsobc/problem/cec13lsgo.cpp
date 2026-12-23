@@ -26,6 +26,7 @@
  */
 
 #include "cec13lsgo.hpp"
+#include "data_dir.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <iostream>
@@ -39,7 +40,7 @@
 namespace ssce::rpsobc::problem {
 cec13lsgo::cec13lsgo()
     : problem("CEC13LSGO", "CEC Large Scale Global Optimization"), fun(1),
-      dir(std::string(DATA_DIR) + "/rpsobc/") {
+      dir(default_data_dir()) {
     set_D(1000);
     parameters();
 }
@@ -61,7 +62,7 @@ void cec13lsgo::parameters() {
 void cec13lsgo::register_options(cxxopts::Options &options) {
     problem::register_options(options);
     add_option(options, "fun", "Function number", fun, "1");
-    add_option(options, "dir", "Directory of data", dir, std::string(DATA_DIR) + "/rpsobc/");
+    add_option(options, "dir", "Directory of data", dir, default_data_dir());
 }
 
 void cec13lsgo::load_optimum() {

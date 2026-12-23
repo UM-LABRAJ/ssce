@@ -226,3 +226,5 @@ file(COPY ${CMAKE_SOURCE_DIR}/data/ DESTINATION ${CMAKE_BINARY_DIR}/share/ssce)
 
 add_test(NAME ssce_test COMMAND $<TARGET_FILE:ssce> -t)
 set_tests_properties(ssce_test PROPERTIES FAIL_REGULAR_EXPRESSION "FAILED|failed|> Error:")
+# Use the data copied to the build directory, so that the test also works before installation.
+set_tests_properties(ssce_test PROPERTIES ENVIRONMENT "SSCE_DATA_DIR=${CMAKE_BINARY_DIR}/share/ssce")

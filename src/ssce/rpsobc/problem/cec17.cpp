@@ -24,6 +24,7 @@
  */
 
 #include "cec17.hpp"
+#include "data_dir.hpp"
 #include <fstream>
 
 #include "ssce/core/rpsobc/algorithm.hpp"
@@ -34,14 +35,14 @@
 namespace ssce::rpsobc::problem {
 cec17::cec17()
     : problem("CEC17", "CEC Single Objective Bound Constrained Numerical Optimization"), fun(1),
-      dir(std::string(DATA_DIR) + "/rpsobc/") {
+      dir(default_data_dir()) {
     add_info();
 }
 
 cec17::cec17(const cec17 &cec) : problem(cec), fun(cec.fun), dir(cec.dir) { add_info(); }
 
 cec17::cec17(const std::string &name, const std::string &desc)
-    : problem(name, desc), fun(1), dir(std::string(DATA_DIR) + "/rpsobc/") {}
+    : problem(name, desc), fun(1), dir(default_data_dir()) {}
 
 void cec17::add_info() {
     interface::add_info(
@@ -58,7 +59,7 @@ void cec17::add_info() {
 void cec17::register_options(cxxopts::Options &options) {
     problem::register_options(options);
     add_option(options, "fun", "Function number", fun, "1");
-    add_option(options, "dir", "Directory of data", dir, std::string(DATA_DIR) + "/rpsobc/");
+    add_option(options, "dir", "Directory of data", dir, default_data_dir());
     register_D(options, "10");
 }
 

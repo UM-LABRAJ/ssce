@@ -121,7 +121,16 @@ mkdir -p build
 cd build
 cmake .. -DCMAKE_INSTALL_PREFIX=/path/to/install
 cmake --build . -j
+ctest
 cmake --install .
+```
+
+The CEC problems read their data files from `<CMAKE_INSTALL_PREFIX>/share/ssce`. To use data from
+another location, set the environment variable `SSCE_DATA_DIR`. For example, to run the program before
+installation, execute the following in the `build` directory:
+
+```bash
+SSCE_DATA_DIR=share/ssce ./ssce -r1 -a jDE -p CEC17 --nfesLmt 10000
 ```
 
 ### Optional build switches
