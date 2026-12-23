@@ -55,9 +55,15 @@ void mpi_check(const int rc, const char *where) {
 
 bool controller::mpi_take_run_index(size_t &run_idx) {
     std::unique_lock<std::mutex> lock(mpi_dispatch_mutex);
-    mpi_dispatch_cv.wait(lock, [this] {
-        return !mpi_run_queue.empty() || mpi_dispatch_done || mpi_dispatch_error != nullptr;
-    });
+    if (mpi_run_queue.empty()) {
+        // This worker is idle: tell the dispatcher it needs an index.
+        ++mpi_idle_workers;
+        mpi_refill_cv.notify_one();
+        mpi_dispatch_cv.wait(lock, [this] {
+            return !mpi_run_queue.empty() || mpi_dispatch_done || mpi_dispatch_error != nullptr;
+        });
+        --mpi_idle_workers;
+    }
 
     if (mpi_dispatch_error)
         std::rethrow_exception(mpi_dispatch_error);
@@ -66,18 +72,35 @@ bool controller::mpi_take_run_index(size_t &run_idx) {
 
     run_idx = mpi_run_queue.front();
     mpi_run_queue.pop_front();
+    // The index may have been fetched for a worker that is still waiting; let the dispatcher
+    // re-check whether another one is needed.
+    mpi_refill_cv.notify_one();
     return true;
 }
 
 void controller::mpi_dispatch_loop() {
     try {
-        constexpr std::uint64_t chunk_size = 16;
-        constexpr std::uint64_t one_chunk = chunk_size;
+        constexpr size_t max_chunk = 16;
 
         while (true) {
+            // Fetch only as many indices as there are idle workers without a queued index, so
+            // the remaining indices stay in the shared counter for idle nodes.
+            size_t chunk_size = 1;
+            {
+                std::unique_lock<std::mutex> lock(mpi_dispatch_mutex);
+                mpi_refill_cv.wait(lock, [&] {
+                    return mpi_idle_workers > mpi_run_queue.size() || mpi_workers_done;
+                });
+                if (mpi_workers_done)
+                    break;
+                chunk_size = std::min(mpi_idle_workers - mpi_run_queue.size(), max_chunk);
+            }
+            const std::uint64_t one_chunk = chunk_size;
+
             std::uint64_t start_idx_u64 = 0;
-            mpi_check(MPI_Fetch_and_op(&one_chunk, &start_idx_u64, MPI_UINT64_T, 0, 0, MPI_SUM, win),
-                      "MPI_Fetch_and_op");
+            mpi_check(
+                MPI_Fetch_and_op(&one_chunk, &start_idx_u64, MPI_UINT64_T, 0, 0, MPI_SUM, win),
+                "MPI_Fetch_and_op");
             mpi_check(MPI_Win_flush(0, win), "MPI_Win_flush");
 
             if (start_idx_u64 > std::numeric_limits<size_t>::max())
@@ -87,7 +110,7 @@ void controller::mpi_dispatch_loop() {
             if (start_idx >= to_do.size())
                 break;
 
-            const size_t end_idx = std::min(start_idx + static_cast<size_t>(chunk_size), to_do.size());
+            const size_t end_idx = std::min(start_idx + chunk_size, to_do.size());
             {
                 std::lock_guard<std::mutex> lock(mpi_dispatch_mutex);
                 for (size_t idx = start_idx; idx < end_idx; ++idx)
@@ -613,6 +636,8 @@ void controller::do_runs() {
     {
         std::lock_guard<std::mutex> lock(mpi_dispatch_mutex);
         mpi_dispatch_done = false;
+        mpi_workers_done = false;
+        mpi_idle_workers = 0;
         mpi_dispatch_error = nullptr;
         mpi_run_queue.clear();
     }
@@ -653,6 +678,12 @@ void controller::do_runs() {
         thread[i].join();
 
 #ifdef USE_MPI
+    {
+        // Workers may have exited early (error); stop the dispatcher from waiting for them.
+        std::lock_guard<std::mutex> lock(mpi_dispatch_mutex);
+        mpi_workers_done = true;
+    }
+    mpi_refill_cv.notify_one();
     if (mpi_dispatch_thread.joinable())
         mpi_dispatch_thread.join();
     if (mpi_dynamic_dispatch) {

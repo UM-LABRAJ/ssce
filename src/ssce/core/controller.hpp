@@ -208,10 +208,13 @@ class controller : public interface {
 
     bool mpi_dynamic_dispatch{false}; ///< Whether dynamic MPI run dispatch is active
     bool mpi_dispatch_done{false};    ///< Signals that dispatcher has no more indices
+    size_t mpi_idle_workers{0};       ///< Workers currently waiting for a run index
+    bool mpi_workers_done{false};     ///< Signals that all worker threads have exited
     std::exception_ptr mpi_dispatch_error; ///< Dispatcher thread error propagated to workers
     std::deque<size_t> mpi_run_queue;      ///< Local queue of pending run indices
     std::mutex mpi_dispatch_mutex;         ///< Guards dispatcher queue/state
     std::condition_variable mpi_dispatch_cv; ///< Notifies workers about new indices/state
+    std::condition_variable mpi_refill_cv;   ///< Notifies dispatcher that an index may be needed
 
     /**
      * @brief Initialize MPI environment if enabled.
