@@ -39,7 +39,7 @@ Usage:
   -j, --threads arg  Number of threads for parallel execution (default: 1)
   -l, --label arg    Files label (default: ssce)
   -b, --benchmark    Benchmarking (default: 0)
-  -c, --config arg   Configuration file (JSON) (default: config.json.gz)
+  -c, --config arg   Configuration file (JSON) (default: config.json)
       --mpi arg      MPI mode (run, alg) (default: "")
   -t, --test         Perform test (default: 0)
 
@@ -86,7 +86,7 @@ In addition to command-line options, the SSCE environment also supports configur
 file. You can specify the configuration file using the `-c` or `--config` option:
 
 ```bash
-$ ./ssce -c config..gz
+$ ./ssce -c config.json
 ```
 
 The configuration file can contain various parameters for algorithms, problems, and general
@@ -140,7 +140,7 @@ the algorithm and problem you want to use. Here is an example of a configuration
     "options": {
       "alg": "jDE",
       "benchmark": false,
-      "config": "config.json.gz",
+      "config": "config.json",
       "first": 1,
       "label": "ssce_n0_LJC_jDE",
       "mpi": "",
@@ -364,7 +364,7 @@ File `ssce_n0_LJC_jDE_run1.json.gz`:
 
 You can use these output files for further analysis, visualization, or benchmarking of the
 optimization results. The summary of all runs is stored in the `ssce_n0_LJC_jDE_runs.json.gz` file,
-while the run configuration is stored in the `ssce_n0_LJC_jDE_config.json.gz` file. The names of output
+while the run configuration is stored in the `ssce_n0_LJC_jDE_config.json` file. The names of output
 files can be customized by changing the label specified with the `-l` or `--label` option. For
 example, to change the label to `my_run`, you can run:
 

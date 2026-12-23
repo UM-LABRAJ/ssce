@@ -343,10 +343,28 @@ class interface {
      * @tparam T Target type to parse into.
      * @param s Input string to parse.
      * @param v Reference to the variable to assign.
+     * @throws std::invalid_argument if the whole string is not a valid value of type T.
      */
     template <typename T> static void from_string(const std::string &s, T &v) {
         std::istringstream iss(s);
-        iss >> v;
+        if (!(iss >> v) || !(iss >> std::ws).eof())
+            throw std::invalid_argument("Invalid value: " + s);
+    }
+
+    /** @brief Assign the whole string, including spaces. An empty string has no effect. */
+    static void from_string(const std::string &s, std::string &v) {
+        if (!s.empty())
+            v = s;
+    }
+
+    /** @brief Parse a boolean value: true, false, 1 or 0. */
+    static void from_string(const std::string &s, bool &v) {
+        if (s == "true" || s == "1")
+            v = true;
+        else if (s == "false" || s == "0")
+            v = false;
+        else
+            throw std::invalid_argument("Invalid boolean value: " + s);
     }
 
     /**

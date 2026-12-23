@@ -216,7 +216,7 @@ void controller::register_options(cxxopts::Options &options) {
     add_option(options, "j,threads", "Number of threads for parallel execution", num_threads, "1");
     add_option(options, "l,label", "Files label", label, "ssce");
     add_option(options, "b,benchmark", "Benchmarking", benchmark, "0");
-    add_option(options, "c,config", "Configuration file (JSON)", cfg_file, "config.json.gz");
+    add_option(options, "c,config", "Configuration file (JSON)", cfg_file, "config.json");
 #ifdef USE_MPI
     add_option(options, "mpi", "MPI mode (run, alg)", mpi_mode, "");
 #endif
@@ -277,6 +277,7 @@ void controller::read_config() {
         throw std::runtime_error("Config file does not exist or is not a regular file: " +
                                  file_name);
 
+    // The file is plain JSON; gzread() also reads compressed files written by older versions.
     gzFile file = gzopen(file_name.c_str(), "rb");
     if (!file)
         throw std::runtime_error("Cannot open config file: " + file_name);
@@ -290,7 +291,7 @@ void controller::read_config() {
     gzclose(file);
 
     if (bytes < 0)
-        throw std::runtime_error("Error reading gz file: " + file_name);
+        throw std::runtime_error("Error reading config file: " + file_name);
 
     cfg = nlohmann::json::parse(content);
 
@@ -363,19 +364,14 @@ void controller::write_config() const {
         j_prob["options"] = prob->json_options();
         j_file["problem"] = j_prob;
     }
-    const std::string file_name = label + "_config.json.gz";
-    gzFile file = gzopen(file_name.c_str(), "wb");
+    const std::string file_name = label + "_config.json";
+    std::ofstream file(file_name);
     if (!file)
         throw std::runtime_error("Cannot open config file: " + file_name);
-
-    std::string data = j_file.dump(4) + "\n";
-
-    if (gzwrite(file, data.data(), data.size()) == 0) {
-        gzclose(file);
-        throw std::runtime_error("Failed to write gz file: " + file_name);
-    }
-
-    gzclose(file);
+    file << j_file.dump(4) << "\n";
+    file.close();
+    if (!file)
+        throw std::runtime_error("Failed to write config file: " + file_name);
 }
 
 void controller::parse_options() {

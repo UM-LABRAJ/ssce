@@ -42,7 +42,7 @@ being practical on **personal computers**.
     - distributed runs (`--mpi run`, [Doc](docs/mpi-runs.md)),
     - distributed algorithm (`--mpi alg`, [Doc](docs/mpi-run.md)).
 - Reproducibility and analysis support via JSON outputs ([Doc](docs/outputs.md)):
-  - `<label>_config.json.gz`
+  - `<label>_config.json`
   - `<label>_runs.json.gz`
   - per-run log files when `--log` is enabled.
 - Benchmarking (`--benchmark`, [Doc](docs/benchmarking.md)).
@@ -191,8 +191,8 @@ benchmarking time:
   - `--tfitness` (target fitness value to reach).
   - `--bkt` (best-known target fitness value to reach).
 - Configuration:
-  - `--config config.json.gz` loads JSON configuration,
-  - each run also writes a resolved `<label>_config.json.gz`.
+  - `--config config.json` loads JSON configuration,
+  - each run also writes a resolved `<label>_config.json`.
 - CUDA evaluation:
   - `--eval cuda` enables CUDA evaluation backend,
   - `--cudaMode` selects between `block`, `warp` and `thread` evaluation modes,
