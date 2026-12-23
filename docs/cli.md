@@ -45,6 +45,7 @@ Usage:
 
  Algorithms:
   DE          rpsobc    Differential Evolution
+  DE2         rpsobc    Differential Evolution
   jDE         rpsobc    Adaptive Differential Evolution
   PSO         rpsobc    Particle Swarm Optimization
   L-SHADE     rpsobc    SHADE Using Linear Population Size Reduction
@@ -161,7 +162,7 @@ the algorithm and problem you want to use. Here is an example of a configuration
     "info": {
       "description": "Lennard-Jones Clusters",
       "name": "LJC",
-      "paper": "David J. Wales and Jonathan P. K. Doye, Global Optimization byBasin-Hopping and the Lowest Energy Structures of Lennard-Jones Clusters Containing up to 110 Atoms, The Journal of Physical Chemistry A 1997 101 (28), 5111-5116, doi: 10.1021/jp970984n",
+      "paper": "David J. Wales and Jonathan P. K. Doye, Global Optimization by Basin-Hopping and the Lowest Energy Structures of Lennard-Jones Clusters Containing up to 110 Atoms, The Journal of Physical Chemistry A 1997 101 (28), 5111-5116, doi: 10.1021/jp970984n",
       "type": "rpsobc"
     },
     "options": {
@@ -272,10 +273,11 @@ Run 1 n2_ssce_LJC_jDE                                0.516059 sec
 Run 1 n3_ssce_LJC_jDE                                0.504317 sec
 ```
 
-Each node will run a different optimization strategy, and the best-found solution is distributed
-between nodes. The distributed solution replaces the most similar solution in the population
-according to the Euclidean distance. This allows you to efficiently utilize multiple nodes and
-further speed up the optimization process.
+Each process uses a different random seed, and with `--strategy rand1,best1` the processes can also
+use different strategies. The best-found solution is distributed between the processes. The
+distributed solution replaces the most similar solution in the population according to the Euclidean
+distance. This allows you to efficiently utilize multiple nodes and further speed up the
+optimization process.
 
 It is also possible to distribute runs. For example, to perform 10 runs of the jDE algorithm on the
 LJC problem using 4 nodes in distributed mode, you can run:

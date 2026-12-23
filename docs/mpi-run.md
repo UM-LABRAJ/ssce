@@ -30,9 +30,13 @@ In this example, we are running a single run of the `jDE` algorithm on the `PFO`
 runtime limit of 10 seconds. The first command runs the algorithm sequentially, while the second 
 command runs it in parallel using MPI with 4 processes. The MPI distributed execution allows us to
 utilize multiple nodes to perform the optimization, which can lead to better results. The best 
-found solution is distributed across multiple processes and each node has its own optimization 
-strategy. This is the reason why the best fitness value found by the MPI execution is better than 
-the sequential execution.
+found solution is distributed across the processes, and each process uses a different random seed. This
+is the reason why the best fitness value found by the MPI execution is better than the sequential
+execution.
+
+With DE, DE2, and jDE, the processes can also use different strategies. If several strategies are given
+with `--strategy`, for example `--strategy rand1,best1`, they are assigned to the processes in turn.
+By default, all processes use `rand1`.
 
 ## Synchronization and stopping conditions
 

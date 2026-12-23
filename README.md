@@ -56,6 +56,7 @@ being practical on **personal computers**.
     optimization_, J. Global Optimization, 11:341–359, 1997.
   - K. Price & R. Storn, _A simple evolution strategy for fast optimization_, Dr. Dobb’s Journal,
     22(4):18–24, 1997.
+- DE2, simplified DE that does not require the selected individuals to be distinct,
 - jDE,
   - J. Brest, S. Greiner, B. Bošković, M. Mernik & V. Žumer, _Self-Adapting Control Parameters in
     Differential Evolution_, IEEE TEVC, 10(6):646–657, 2006. doi: 10.1109/TEVC.2006.872133.
@@ -110,7 +111,7 @@ being practical on **personal computers**.
 
 ### Requirements
 
-- **Required:** CMake, C++20 compiler (e.g., GCC)
+- **Required:** CMake (3.18 or newer), C++20 compiler (e.g., GCC), zlib
 - **Optional:** MPI toolchain/runtime, NVIDIA CUDA Toolkit, Doxygen
 
 ### Build steps
@@ -348,7 +349,7 @@ https://arxiv.org/abs/2612.20673
 - **License**: ![GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
 - **Programming Language**: ![C++](https://img.shields.io/badge/Language-C++-blue)
   ![CUDA](https://img.shields.io/badge/CUDA-NVIDIA-green)
-- **Platforms**: Windows, Linux, macOS
+- **Platforms**: Linux
 - **Version**: ![Version](https://img.shields.io/badge/version-1.0.0-blue)
 
 ---

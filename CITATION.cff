@@ -27,6 +27,5 @@ identifiers:
 repository-code: 'https://github.com/UM-LABRAJ/ssce'
 url: 'https://labraj.feri.um.si/'
 license: GPL-3.0
-commit: Release v1.0.0
 version: v1.0.0
 date-released: '2026-12-15'
