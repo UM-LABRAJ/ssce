@@ -89,6 +89,14 @@ file. You can specify the configuration file using the `-c` or `--config` option
 $ ./ssce -c config.json
 ```
 
+The configuration file defines all settings, so `-c` cannot be combined with other arguments. To
+change a setting, edit the file. For MPI runs, set `mpi` in the `controller` options to `run` or
+`alg`:
+
+```bash
+$ mpirun -np 4 ./ssce -c config.json
+```
+
 The configuration file can contain various parameters for algorithms, problems, and general
 settings. The structure of the configuration file can be customized to suit your needs. You can
 create a configuration file with a CLI command and then modify it to include specific parameters for

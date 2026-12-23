@@ -393,6 +393,12 @@ void controller::parse_options() {
                                     e.what());
     }
 
+    // The configuration file defines all settings, so other arguments would be ignored.
+    if (parse_result.count("config") &&
+        (parse_result.arguments().size() > 1 || !parse_result.unmatched().empty()))
+        throw std::invalid_argument("Option --config cannot be combined with other arguments; "
+                                    "change the settings in the configuration file");
+
     // If user specified algorithm/problem on the command line, try to find them
     find_algorithm();
     find_problem();
