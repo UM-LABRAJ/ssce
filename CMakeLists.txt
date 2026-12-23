@@ -134,10 +134,9 @@ configure_file(
         @ONLY
 )
 
-file(GLOB SOURCES ${SOURCES} ${CMAKE_BINARY_DIR}/generated/version.h)
-
 if(DOXYGEN_FOUND)
     set(DOXYGEN_IN ${CMAKE_CURRENT_LIST_DIR}/Doxyfile)
+    set(DOXYGEN_OUT ${CMAKE_BINARY_DIR}/Doxyfile)
     configure_file(${DOXYGEN_IN} ${DOXYGEN_OUT} @ONLY)
     message(STATUS "Doxygen build started")
     add_custom_target(doc_doxygen ALL
@@ -185,7 +184,7 @@ target_include_directories(rpsobc PUBLIC
 target_compile_definitions(rpsobc PUBLIC DATA_DIR="${CMAKE_INSTALL_FULL_DATADIR}/ssce")
 
 add_executable(ssce src/ssce/main.cpp)
-target_link_libraries(ssce rpsobc core ${MPI_LIBRARIES} ${CUDART_LIBRARY} ${TORCH_LIBRARIES} Threads::Threads ZLIB::ZLIB)
+target_link_libraries(ssce rpsobc core ${MPI_LIBRARIES} ${CUDART_LIBRARY} Threads::Threads ZLIB::ZLIB)
 
 install(TARGETS core rpsobc ssce
         EXPORT ssceTargets
@@ -212,11 +211,11 @@ install(DIRECTORY ${CMAKE_SOURCE_DIR}/data/
 )
 
 message(STATUS "==============================================")
-message(STATUS "Scalable Stochastic Computing Environmen")
+message(STATUS "Scalable Stochastic Computing Environment")
 message(STATUS "SSCE ${VERSION_STRING}")
 message(STATUS "Type ${CMAKE_BUILD_TYPE}")
 message(STATUS "Compiler ${CMAKE_CXX_COMPILER}")
-message(STATUS "Git ${GIT_VERSION}")
+message(STATUS "Git ${GIT_DESCRIBE}")
 message(STATUS "Doxygen ${DOXYGEN_FOUND}")
 message(STATUS "MPI ${MPI_CXX_FOUND}")
 message(STATUS "CUDA ${CUDAToolkit_FOUND}")
@@ -226,5 +225,4 @@ message(STATUS "==============================================")
 file(COPY ${CMAKE_SOURCE_DIR}/data/ DESTINATION ${CMAKE_BINARY_DIR}/share/ssce)
 
 add_test(NAME ssce_test COMMAND $<TARGET_FILE:ssce> -t)
-set_tests_properties(ssce_test PROPERTIES FAIL_REGULAR_EXPRESSION "FAILED|failed|> Error:")
 set_tests_properties(ssce_test PROPERTIES FAIL_REGULAR_EXPRESSION "FAILED|failed|> Error:")
