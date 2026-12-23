@@ -53,6 +53,14 @@ void jsowpsm::parameters() {
 }
 
 void jsowpsm::init() {
+    // The last memory entry is fixed to 0.9, so adaptation needs at least one more.
+    check_parameter(memory_size >= 2, "memSize", "at least 2", static_cast<double>(memory_size));
+    check_parameter(arc_rate >= 0, "arcRate", "at least 0", arc_rate);
+    check_parameter(g_best_rate > 0 && g_best_rate <= 1, "bestRate", "in (0, 1]", g_best_rate);
+    check_parameter(RADIUS > 0, "radius", "greater than 0", RADIUS);
+    check_parameter(PSM_CUTOFF >= 0 && PSM_CUTOFF <= 1, "clustStop", "in [0, 1]", PSM_CUTOFF);
+    check_parameter(P_PERCENT > 0 && P_PERCENT <= 1, "pPercent", "in (0, 1]", P_PERCENT);
+
     const size_t D = get_problem()->get_D();
     max_Np = static_cast<int64_t>(std::round(std::sqrt(D) * std::log(D) * 25.0)); // jSO
     max_Np = std::max<int64_t>(max_Np, 4); // The formula gives 0 for D = 1.

@@ -22,6 +22,9 @@
 #include "evaluator/cuda.hpp"
 #include "problem.hpp"
 
+#include <sstream>
+#include <stdexcept>
+
 namespace ssce::core::rpsobc {
 void algorithm::parameters() {
     add_result("bfitness", bfitness);
@@ -51,6 +54,15 @@ void algorithm::register_options(cxxopts::Options &options) {
 #ifdef USE_MPI
     add_option(options, "mpiSync", "MPI synchronization period.", mpi_sync, "0.5");
 #endif
+}
+
+void algorithm::check_parameter(const bool valid, const std::string &name,
+                                const std::string &range, const double value) {
+    if (valid)
+        return;
+    std::ostringstream msg;
+    msg << "Parameter " << name << " must be " << range << ", got " << value << ".";
+    throw std::invalid_argument(msg.str());
 }
 
 void algorithm::initialize(size_t MAX_Np) {

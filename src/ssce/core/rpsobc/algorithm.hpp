@@ -21,6 +21,7 @@
 #define SSCE_CORE_RPSOBC_ALGORITHM_HPP
 
 #include <limits>
+#include <string>
 #include <vector>
 
 #include "ssce/core/algorithm.hpp"
@@ -92,6 +93,16 @@ class algorithm : public core::algorithm {
      * @brief Initialize algorithm-specific state. Called once before the run.
      */
     void initialize(size_t MAX_Np);
+
+    /**
+     * @brief Throw std::invalid_argument if a control parameter is outside its valid range.
+     * @param valid Whether the value is valid.
+     * @param name Name of the command-line option.
+     * @param range Description of the valid values, e.g. "in (0, 1]".
+     * @param value The given value.
+     */
+    static void check_parameter(bool valid, const std::string &name, const std::string &range,
+                                double value);
 
     /**
      * @brief Finalize algorithm. Delegates to base class finalize.

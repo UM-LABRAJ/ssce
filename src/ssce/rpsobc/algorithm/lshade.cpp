@@ -45,6 +45,10 @@ void lshade::parameters() {
 }
 
 void lshade::init() {
+    check_parameter(memory_size >= 1, "memSize", "at least 1", static_cast<double>(memory_size));
+    check_parameter(arc_rate >= 0, "arcRate", "at least 0", arc_rate);
+    check_parameter(best_rate > 0 && best_rate <= 1, "bestRate", "in (0, 1]", best_rate);
+
     max_Np = static_cast<int64_t>(get_problem()->get_D()) * 18;
     initialize(max_Np);
     pop.init(max_Np, get_D(), get_chunk(), get_num_threads());
