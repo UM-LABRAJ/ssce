@@ -152,6 +152,8 @@ controller::~controller() {
 
 #ifdef USE_MPI
 void controller::init_mpi() {
+    if (!mpi_mode.empty() && mpi_mode != "run" && mpi_mode != "alg")
+        throw std::invalid_argument("Parameter mpi must be run or alg, got " + mpi_mode + ".");
     if (mpi_mode == "run" || mpi_mode == "alg") {
         int provided = 0, mpi_ret = 0;
         mpi_ret = MPI_Init_thread(&argc, &argv, MPI_THREAD_MULTIPLE, &provided);
@@ -645,9 +647,6 @@ void controller::do_runs() {
 #endif
 
 #ifdef USE_MPI
-    if ((mpi_mode != "run" && mpi_mode != "alg" && !mpi_mode.empty()) ||
-        (mpi_mode.empty() && num_nodes > 1))
-        throw std::runtime_error("Value of parameter mpi: " + mpi_mode);
     if (mpi_dynamic_dispatch) {
         mpi_check(MPI_Win_create((node_rank == 0) ? &mpi_next_idx : nullptr,
                                  (node_rank == 0) ? sizeof(mpi_next_idx) : 0, sizeof(mpi_next_idx),
