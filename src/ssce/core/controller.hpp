@@ -272,6 +272,12 @@ class controller : public interface {
     void write_config() const;
 
     /**
+     * @brief Get the label used for output files. In MPI mode, it starts with the node rank, so
+     * each node writes its own files.
+     */
+    std::string get_file_label() const;
+
+    /**
      * @brief Execute the scheduled runs (main worker loop).
      */
     void do_runs();

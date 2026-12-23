@@ -119,9 +119,10 @@ controller::controller(const int argc, char *argv[])
 
 controller::~controller() {
 #ifdef USE_MPI
-    if ((mpi_mode == "run" || mpi_mode == "alg")) {
+    int initialized = 0;
+    MPI_Initialized(&initialized);
+    if (initialized)
         MPI_Finalize();
-    }
 #endif
 }
 
@@ -145,10 +146,17 @@ void controller::init_mpi() {
             throw std::runtime_error("MPI_Comm_rank returned nonzero value!");
         interface::add_info("number of nodes", std::to_string(num_nodes));
         interface::add_info("node number", std::to_string(node_rank));
-        label = "n" + std::to_string(node_rank) + "_" + label;
     }
 }
 #endif
+
+std::string controller::get_file_label() const {
+#ifdef USE_MPI
+    if (num_nodes > 0)
+        return "n" + std::to_string(node_rank) + "_" + label;
+#endif
+    return label;
+}
 
 void controller::add_info() {
     interface::add_info("version", SSCE_VERSION_STRING);
@@ -364,7 +372,7 @@ void controller::write_config() const {
         j_prob["options"] = prob->json_options();
         j_file["problem"] = j_prob;
     }
-    const std::string file_name = label + "_config.json";
+    const std::string file_name = get_file_label() + "_config.json";
     std::ofstream file(file_name);
     if (!file)
         throw std::runtime_error("Cannot open config file: " + file_name);
@@ -457,7 +465,7 @@ void controller::thread() {
             const size_t run = to_do[run_idx].run;
             std::unique_ptr<problem> run_prob = std::move(to_do[run_idx].prob);
             const std::unique_ptr<algorithm> run_alg = std::move(to_do[run_idx].alg);
-            std::string run_label = label;
+            std::string run_label = get_file_label();
             if (to_do[run_idx].label.length() > 0)
                 run_label += "_" + to_do[run_idx].label;
             nlohmann::json j_label = to_do[run_idx].j_label;
@@ -574,7 +582,7 @@ void controller::do_runs() {
     }
 #endif
 
-    const std::string filename = label + "_runs.json.gz";
+    const std::string filename = get_file_label() + "_runs.json.gz";
     gz_file_runs = gzopen(filename.c_str(), "wt");
     if (gz_file_runs == nullptr)
         throw std::runtime_error("Cannot open output file: " + filename);
@@ -609,11 +617,12 @@ void controller::do_runs() {
 int controller::run() {
     try {
         parse_options();
-#ifdef USE_MPI
-        init_mpi();
-#endif
         if (parse_result.count("config"))
             read_config();
+#ifdef USE_MPI
+        // The configuration can set the MPI mode, so it is read first.
+        init_mpi();
+#endif
         if (parse_result.arguments().empty() || parse_result.count("help"))
             print_help();
         if (parse_result.count("info"))
