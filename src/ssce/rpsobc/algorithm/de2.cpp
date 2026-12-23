@@ -68,7 +68,6 @@ void de2::init() {
         fun_strategy = &de2::currentRand1;
     else
         throw std::runtime_error("Unknown DE strategy: " + strategy[idx]);
-    set_label(get_label() + "_" + strategy[idx]);
 }
 
 void de2::rand1(std::mt19937 &rng, const size_t tid) {

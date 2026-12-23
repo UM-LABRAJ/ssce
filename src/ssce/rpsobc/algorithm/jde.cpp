@@ -76,7 +76,6 @@ void jde::init() {
     if (Np < min_Np)
         throw std::runtime_error("Strategy " + strategy[idx] + " requires Np >= " +
                                  std::to_string(min_Np));
-    set_label(get_label() + "_" + strategy[idx]);
 }
 
 void jde::rand1(std::mt19937 &rng, const size_t tid) {
