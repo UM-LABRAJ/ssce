@@ -20,6 +20,8 @@
 #ifndef SSCE_PROBLEM_H
 #define SSCE_PROBLEM_H
 
+#include <stdexcept>
+
 #include "population.hpp"
 #include "ssce/core/problem.hpp"
 
@@ -72,8 +74,8 @@ class problem : public core::problem {
 
 #ifdef SSCE_CUDA_VERSION
     /**
-     * @brief Evaluate a batch of individuals on GPU. This is a no-op by default and should be
-     * overridden by CUDA-enabled problems.
+     * @brief Evaluate a batch of individuals on GPU. It must be overridden by CUDA-enabled
+     * problems; the default implementation throws std::runtime_error.
      * @param d_x Pointer to device memory containing the input solutions (size: n * D).
      * @param d_f Pointer to device memory where the output fitness values should be written (size:
      * n).
@@ -82,7 +84,9 @@ class problem : public core::problem {
      */
     virtual void cuda_evaluate([[maybe_unused]] const double *d_x, [[maybe_unused]] double *d_f,
                                [[maybe_unused]] size_t n,
-                               [[maybe_unused]] cudaStream_t stream) const {}
+                               [[maybe_unused]] cudaStream_t stream) const {
+        throw std::runtime_error("Problem " + get_name() + " does not support the CUDA evaluator");
+    }
 
     /**
      * @brief Flatten a 3D matrix (vector of vector of vectors) into a 1D vector in row-major order.
