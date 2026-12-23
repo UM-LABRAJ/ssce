@@ -201,7 +201,7 @@ void cec19::benchmark(std::shared_ptr<ssce::core::algorithm> alg, std::vector<ru
             to_do.emplace_back(run_t{run,
                                      std::move(p),
                                      std::move(a),
-                                     "fun" + std::to_string(f) + "_D" + std::to_string(get_D()),
+                                     "fun" + std::to_string(f),
                                      {{"fun", f}}});
         }
     }
