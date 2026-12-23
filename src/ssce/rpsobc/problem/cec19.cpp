@@ -186,7 +186,7 @@ void cec19::init() {
 
 void cec19::benchmark(std::shared_ptr<ssce::core::algorithm> alg, std::vector<run_t> &to_do) const {
     for (size_t f = 1; f <= 10; f++) {
-        for (size_t run = 1; run <= 51; run++) {
+        for (size_t run = 1; run <= 50; run++) {
             std::unique_ptr<core::rpsobc::algorithm> a(
                 dynamic_cast<core::rpsobc::algorithm *>(alg->clone().release()));
             std::unique_ptr<cec19> p(dynamic_cast<cec19 *>(this->clone().release()));
