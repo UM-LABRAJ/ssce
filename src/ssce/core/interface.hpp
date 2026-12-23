@@ -30,6 +30,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -335,6 +336,20 @@ class interface {
     std::vector<register_t> log_list;    /**< Registered runtime logs to be exported */
 
     /**
+     * @brief Reject negative values of unsigned types, which operator>> would wrap around.
+     * @tparam T Type of the variable to be assigned.
+     * @param s String representation of the value.
+     * @throws std::invalid_argument if T is unsigned and the value is negative.
+     */
+    template <typename T> static void reject_negative(const std::string &s) {
+        if constexpr (std::is_unsigned_v<T>) {
+            const size_t first = s.find_first_not_of(" \t\n\r");
+            if (first != std::string::npos && s[first] == '-')
+                throw std::invalid_argument("Value must not be negative: " + s);
+        }
+    }
+
+    /**
      * @brief Parse a scalar value from string into a variable.
      *
      * Generic parsing using operator>>. Used by set_option when providing
@@ -346,6 +361,7 @@ class interface {
      * @throws std::invalid_argument if the whole string is not a valid value of type T.
      */
     template <typename T> static void from_string(const std::string &s, T &v) {
+        reject_negative<T>(s);
         std::istringstream iss(s);
         if (!(iss >> v) || !(iss >> std::ws).eof())
             throw std::invalid_argument("Invalid value: " + s);
@@ -391,8 +407,10 @@ class interface {
             const auto j = nlohmann::json::parse(value, nullptr, false);
             if (j.is_discarded() || !j.is_array())
                 throw std::invalid_argument("Invalid vector value: " + s);
-            for (const auto &item : j)
+            for (const auto &item : j) {
+                reject_negative<T>(item.dump());
                 v.push_back(item.get<T>());
+            }
             return;
         }
 
@@ -405,6 +423,7 @@ class interface {
                 continue;
             const size_t token_last = token.find_last_not_of(" \t\n\r");
             const std::string cleaned = token.substr(token_first, token_last - token_first + 1);
+            reject_negative<T>(cleaned);
             std::istringstream tokenStream(token);
             T parsed{};
             tokenStream.str(cleaned);
