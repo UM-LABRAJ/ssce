@@ -54,6 +54,11 @@ void algorithm::register_options(cxxopts::Options &options) {
 }
 
 void algorithm::initialize(size_t MAX_Np) {
+    if (!sampling_fit_.empty() && core::algorithm::sampling())
+        throw std::invalid_argument("Options samplingFit and samplingNFEs cannot be combined");
+    for (size_t i = 1; i < sampling_fit_.size(); i++)
+        if (!(sampling_fit_[i] < sampling_fit_[i - 1]))
+            throw std::invalid_argument("Values of samplingFit must be in decreasing order");
     core::algorithm::init();
     auto *problem_ptr = dynamic_cast<problem *>(get_problem());
     if (!problem_ptr)
@@ -65,10 +70,7 @@ void algorithm::initialize(size_t MAX_Np) {
     max = problem_ptr->get_max();
     bfitness = std::numeric_limits<double>::max();
     best_sol.resize(get_D());
-    if (!sampling_fit_.empty())
-        sample_fit = sampling_fit_[0];
-    else
-        sample_fit = std::numeric_limits<double>::lowest();
+    sample_idx = 0;
 #ifdef USE_MPI
     if (is_mpi() && get_num_nodes() > 1)
         mpi_.reset(mpi_sync, get_D(), get_num_nodes(), get_node_rank());
@@ -106,22 +108,16 @@ void algorithm::best_solution(const population &pop, const size_t idx) {
             set_stop(true);
     }
     std::copy_n(pop.ind(idx), get_D(), best_sol.data());
-    bool wlog = false;
-    if (sampling_fit_.empty())
-        wlog = true;
-    else {
-        if (pop.fit(idx) < sample_fit) {
-            wlog = true;
-            if (auto it = std::ranges::find(sampling_fit_, sample_fit); it != sampling_fit_.end()) {
-                ++it;
-                if (it != sampling_fit_.end())
-                    sample_fit = *it;
-                else
-                    sample_fit = std::numeric_limits<double>::lowest();
-            }
+    size_t num_logs = 1;
+    if (!sampling_fit_.empty()) {
+        // One improvement can reach several thresholds; each of them gets its own log entry.
+        num_logs = 0;
+        while (sample_idx < sampling_fit_.size() && bfitness < sampling_fit_[sample_idx]) {
+            sample_idx++;
+            num_logs++;
         }
     }
-    core::algorithm::best_solution(wlog);
+    core::algorithm::best_solution(num_logs);
 }
 
 void algorithm::first_pop(population &pop, std::mt19937 &rng, const size_t tid) {

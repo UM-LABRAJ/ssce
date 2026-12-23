@@ -40,6 +40,10 @@ For each run, we have detailed results. For example, the `ssce_n0_LJC_jDE_run1.j
 {"bfitness":-3.000000000000001,"bnfes":24389,"bruntime":0.038116985,"nfes":703100,"runtime":1.000395893,"speed":702821,"target":false,"tfitness":-1.7976931348623157e+308}
 ```
 
+Instead of every improvement, the log can contain only selected samples (both options require `--log 1` or higher and cannot be combined):
+- `--samplingNFEs 1000,2000,5000` writes the best solution at the given numbers of evaluations, even without an improvement.
+- `--samplingFit 100,10,1` writes one entry for each threshold when the best fitness falls below it. The values must be in decreasing order. If one improvement reaches several thresholds, the same entry is written for each of them, so the k-th entry always belongs to the k-th threshold.
+
 A summary of all runs is stored in the `ssce_n0_LJC_jDE_runs.json.gz ` file. For example, the content of this file is as follows:
 
 ```json

@@ -250,9 +250,9 @@ class algorithm : public interface {
 
     /**
      * @brief Record current best solution statistics and optionally write a log.
-     * @param wlog If true, write the best solution entry into the log file.
+     * @param num_logs Number of entries with the best solution to write into the log file.
      */
-    void best_solution(bool wlog);
+    void best_solution(size_t num_logs);
 
     /**
      * @brief Decide whether the algorithm should continue with next iteration.

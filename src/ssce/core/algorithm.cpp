@@ -150,19 +150,19 @@ void algorithm::finalize() {
         prob->finalize();
 }
 
-void algorithm::best_solution(const bool wlog) {
+void algorithm::best_solution(const size_t num_logs) {
     const auto end = std::chrono::high_resolution_clock::now();
     runtime = std::chrono::duration<double>(end - start_time).count();
     b_runtime = runtime;
     b_nfes = nfes;
     speed = static_cast<size_t>(static_cast<double>(nfes) / runtime);
-    if (log_level_ && wlog && sampling_nfes_.empty()) {
-        if (first_log) {
-            gzputs(gz_file, get_json_log().dump().c_str());
+    if (log_level_ && num_logs > 0 && sampling_nfes_.empty()) {
+        const std::string entry = get_json_log().dump();
+        for (size_t i = 0; i < num_logs; i++) {
+            if (!first_log)
+                gzputs(gz_file, ",\n");
+            gzputs(gz_file, entry.c_str());
             first_log = false;
-        } else {
-            gzputs(gz_file, ",\n");
-            gzputs(gz_file, get_json_log().dump().c_str());
         }
         const int rc = gzflush(gz_file, Z_SYNC_FLUSH);
         if (rc != Z_OK)

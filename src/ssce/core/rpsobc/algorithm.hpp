@@ -52,7 +52,7 @@ class algorithm : public core::algorithm {
      */
     algorithm(const algorithm &a)
         : core::algorithm(a), init_sol(a.init_sol), tfitness(a.tfitness),
-          sampling_fit_(a.sampling_fit_), sample_fit(a.sample_fit)
+          sampling_fit_(a.sampling_fit_)
 #ifdef USE_MPI
           ,
           mpi_sync(a.mpi_sync)
@@ -76,7 +76,7 @@ class algorithm : public core::algorithm {
     void register_options(cxxopts::Options &options) override;
 
     /**
-     * @brief Set custom sampling fitness thresholds.
+     * @brief Set custom sampling fitness thresholds in decreasing order.
      */
     void set_sampling_fit(const std::vector<double> &sampling_fit) { sampling_fit_ = sampling_fit; }
 
@@ -197,8 +197,7 @@ class algorithm : public core::algorithm {
         std::numeric_limits<double>::lowest(); ///< Target fitness value (threshold to reach).
     std::vector<double>
         sampling_fit_{}; ///< Fitness thresholds for sampling logs. If empty, sampling is disabled.
-    double sample_fit =
-        std::numeric_limits<double>::lowest();       ///< Fitness thresholds for sampling logs.
+    size_t sample_idx = 0; ///< Index of the first sampling fitness threshold not yet reached.
     std::unique_ptr<evaluator::evaluator> evaluator; ///<  Evaluator instance
 
 #ifdef USE_MPI
