@@ -580,6 +580,9 @@ void controller::thread() {
 }
 
 void controller::do_runs() {
+    // Without threads, no run would be performed and an empty result file would be written.
+    if (num_threads == 0)
+        throw std::invalid_argument("Parameter threads must be at least 1, got 0.");
 #ifdef USE_MPI
     // Concurrent runs would mix their collective operations on MPI_COMM_WORLD.
     if (mpi_mode == "alg" && num_threads > 1)

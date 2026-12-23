@@ -116,6 +116,9 @@ void algorithm::init() {
 #endif
     prob->init();
     D = prob->get_D();
+    // Checked after prob->init(), because some problems set the dimension there.
+    if (D == 0)
+        throw std::invalid_argument("Parameter D must be at least 1, got 0.");
     if (log_level_) {
         const std::string gz_filename = label_ + ".json.gz";
         gz_file = gzopen(gz_filename.c_str(), "wt");
