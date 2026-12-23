@@ -175,6 +175,9 @@ void algorithm::sync_eval(population &pop, const size_t tid) {
                 write_log();
             if (pop.fit(i) < bfitness)
                 best_solution(pop, i);
+            // Solutions beyond the limit are already evaluated, but must not be counted or used.
+            if (get_nfes() >= get_nfes_lmt())
+                break;
         }
 #ifdef USE_MPI
         if (is_mpi() && get_num_nodes() > 1)
