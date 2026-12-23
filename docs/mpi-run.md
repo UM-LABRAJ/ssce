@@ -6,24 +6,24 @@ To enable MPI distributed execution of a single run, you can use the `--mpi alg`
 algorithm. For example:
 
 ```bash
-$ ./ssce -r1 -p PFO -a jDE -runtimeLmt 10
-Run 1 ssce_n0_PFO_jDE                               10.001959 sec 
-$ jq -r '.[0].bfitness' ssce_n0_PFO_jDE_runs.json 
+$ ./ssce -r1 -p PFO -a jDE --seq 2EWH --runtimeLmt 10
+Run 1 ssce_PFO_jDE                                  10.001959 sec 
+$ zcat ssce_PFO_jDE_runs.json.gz | jq -r '.[0].bfitness'
 -51.71655453324225
 
 $ mpirun -np 4 ./ssce -r1 -p PFO -a jDE --seq 2EWH --runtimeLmt 10 --mpi alg --log 1
-Run 1 ssce_n0_PFO_jDE                               10.024393 sec 
-Run 1 ssce_n2_PFO_jDE                               10.024378 sec 
-Run 1 ssce_n1_PFO_jDE                               10.024392 sec 
-Run 1 ssce_n3_PFO_jDE                               10.024376 sec
+Run 1 n0_ssce_PFO_jDE                               10.024393 sec 
+Run 1 n2_ssce_PFO_jDE                               10.024378 sec 
+Run 1 n1_ssce_PFO_jDE                               10.024392 sec 
+Run 1 n3_ssce_PFO_jDE                               10.024376 sec
 
-$ jq -r '.[0].bfitness' ssce_n0_PFO_jDE_runs.json 
+$ zcat n0_ssce_PFO_jDE_runs.json.gz | jq -r '.[0].bfitness'
 -52.473730108857055
-$ jq -r '.[0].bfitness' ssce_n1_PFO_jDE_runs.json 
+$ zcat n1_ssce_PFO_jDE_runs.json.gz | jq -r '.[0].bfitness'
 -52.374276649519594
-$ jq -r '.[0].bfitness' ssce_n2_PFO_jDE_runs.json 
+$ zcat n2_ssce_PFO_jDE_runs.json.gz | jq -r '.[0].bfitness'
 -54.14900051003049
-$ jq -r '.[0].bfitness' ssce_n3_PFO_jDE_runs.json 
+$ zcat n3_ssce_PFO_jDE_runs.json.gz | jq -r '.[0].bfitness'
 -53.08577297914857
 ```
 In this example, we are running a single run of the `jDE` algorithm on the `PFO` problem, with a 

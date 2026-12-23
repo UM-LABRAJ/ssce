@@ -6,13 +6,13 @@ option when executing an optimization algorithm. For example:
 
 ```bash
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass --algThreads 1 --nfesLmt 100000000
-Run 1 ssce_n0_Weierstrass_jDE                       243.575284 sec
+Run 1 ssce_Weierstrass_jDE                          243.575284 sec
 
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass --algThreads 1 --nfesLmt 100000000 --eval cuda
-Run 1 ssce_n0_Weierstrass_jDE                       28.072623 sec
+Run 1 ssce_Weierstrass_jDE                          28.072623 sec
 
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass --algThreads 1 --nfesLmt 100000000 --eval cuda --chunk 50
-Run 1 ssce_n0_Weierstrass_jDE                       23.327543 sec
+Run 1 ssce_Weierstrass_jDE                          23.327543 sec
 ```
 
 In this example, we run the `jDE` algorithm on the `Weierstrass` problem with a population size of
@@ -28,13 +28,13 @@ time, as shown in the following example:
 
 ```bash
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass --algThreads 12 --nfesLmt 100000000
-Run 1 ssce_n0_Weierstrass_jDE                       39.444034 sec
+Run 1 ssce_Weierstrass_jDE                          39.444034 sec
 
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass --algThreads 12 --nfesLmt 100000000 --eval cuda
-Run 1 ssce_n0_Weierstrass_jDE                       22.451044 sec
+Run 1 ssce_Weierstrass_jDE                          22.451044 sec
 
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass --algThreads 12 --nfesLmt 100000000 --eval cuda --chunk 50
-Run 1 ssce_n0_Weierstrass_jDE                       22.053096 sec
+Run 1 ssce_Weierstrass_jDE                          22.053096 sec
 ```
 
 The time was reduced from approximately 39.4 seconds to around 22 seconds, demonstrating the
@@ -47,13 +47,13 @@ problem and algorithm being used. For example:
 
 ```bash
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass --algThreads 12 --nfesLmt 100000000 --eval cuda --chunk 50 --cudaMode thread
-Run 1 ssce_n0_Weierstrass_jDE                       23.331023 sec
+Run 1 ssce_Weierstrass_jDE                          23.331023 sec
 
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass --algThreads 12 --nfesLmt 100000000 --eval cuda --chunk 50 --cudaMode warp
-Run 1 ssce_n0_Weierstrass_jDE                       22.620440 sec
+Run 1 ssce_Weierstrass_jDE                          22.620440 sec
 
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass --algThreads 12 --nfesLmt 100000000 --eval cuda --chunk 50 --cudaMode block
-Run 1 ssce_n0_Weierstrass_jDE                       22.053096 sec
+Run 1 ssce_Weierstrass_jDE                          22.053096 sec
 ```
 
 In this example, the best performance was achieved with the `block` CUDA execution mode, which
@@ -67,18 +67,18 @@ by the best fitness (`bfitness`) value obtained from the runs:
 
 ```bash
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass -D 1000 --algThreads 1 --runtimeLmt 30
-Run 1 ssce_n0_Weierstrass_jDE                       30.303233 sec
-$ zcat ssce_n0_Weierstrass_jDE_runs.json.gz | jq -r '.[0].bfitness' 
+Run 1 ssce_Weierstrass_jDE                          30.303233 sec
+$ zcat ssce_Weierstrass_jDE_runs.json.gz | jq -r '.[0].bfitness' 
 1515.9515076940572
-$ zcat ssce_n0_Weierstrass_jDE_runs.json.gz | jq -r '.[0].speed'
+$ zcat ssce_Weierstrass_jDE_runs.json.gz | jq -r '.[0].speed'
 3750
 
 
 $ ./ssce -r1 -a jDE --Np 1200 -p Weierstrass -D 1000 --algThreads 12 --runtimeLmt 30 --eval cuda --chunk 50 --cudaMode block
-Run 1 ssce_n0_Weierstrass_jDE                       30.003232 sec
-$ zcat ssce_n0_Weierstrass_jDE_runs.json.gz | jq -r '.[0].bfitness' 
+Run 1 ssce_Weierstrass_jDE                          30.003232 sec
+$ zcat ssce_Weierstrass_jDE_runs.json.gz | jq -r '.[0].bfitness' 
 0.4598494652491354
-$ zcat ssce_n0_Weierstrass_jDE_runs.json.gz | jq -r '.[0].speed' 
+$ zcat ssce_Weierstrass_jDE_runs.json.gz | jq -r '.[0].speed' 
 191620
 ```
 

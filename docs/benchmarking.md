@@ -9,9 +9,9 @@ problems. For example, the following command runs a benchmark on the `CEC13LSGO`
 
 ```bash
 $ ./ssce -b -p CEC13LSGO -a jDE --threads 12
-Run 3 ssce_n0_CEC13LSGO_jDE_fun1                    110.732650 sec
-Run 7 ssce_n0_CEC13LSGO_jDE_fun1                    111.003462 sec
-Run 5 ssce_n0_CEC13LSGO_jDE_fun1                    111.395467 sec
+Run 3 ssce_CEC13LSGO_jDE_fun1                       110.732650 sec
+Run 7 ssce_CEC13LSGO_jDE_fun1                       111.003462 sec
+Run 5 ssce_CEC13LSGO_jDE_fun1                       111.395467 sec
 ...
 ```
 

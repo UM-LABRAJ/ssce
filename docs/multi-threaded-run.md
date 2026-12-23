@@ -7,10 +7,10 @@ parallelism provided by the SSCE environment. To enable multithreaded execution,
 
 ```bash
 $ ./ssce -r1 -a jDE --Np 1200 -p PFO --seq 2EWH --algThreads 1 --nfesLmt 1000000
-Run 1 ssce_n0_PFO_jDE                               10.367013 sec
+Run 1 ssce_PFO_jDE                                  10.367013 sec
 
 $ ./ssce -r1 -a jDE --Np 1200 -p PFO --seq 2EWH --algThreads 12 --nfesLmt 1000000
-Run 1 ssce_n0_PFO_jDE                               1.805217 sec
+Run 1 ssce_PFO_jDE                                  1.805217 sec
 ```
 
 In this example, we run the `jDE` algorithm on the `PFO` problem with a population size of 1200 and
@@ -25,12 +25,12 @@ better solution quality, as indicated by the best fitness (`bfitness`) value obt
 
 ```bash
 $ ./ssce -r1 -a jDE --Np 1200 -p PFO --seq 2EWH --algThreads 1 --runtimeLmt 10
-Run 1 ssce_n0_PFO_jDE                               10.004217 sec
-$ zcat ssce_n0_PFO_jDE_runs.json.gz | jq -r '.[0].bfitness' 
+Run 1 ssce_PFO_jDE                                  10.004217 sec
+$ zcat ssce_PFO_jDE_runs.json.gz | jq -r '.[0].bfitness' 
 -6.711876905141995
 
 $ ./ssce -r1 -a jDE --Np 1200 -p PFO --seq 2EWH --algThreads 12 --runtimeLmt 10
-Run 1 ssce_n0_PFO_jDE                               10.000566 sec
-$ zcat ssce_n0_PFO_jDE_runs.json.gz | jq -r '.[0].bfitness' 
+Run 1 ssce_PFO_jDE                                  10.000566 sec
+$ zcat ssce_PFO_jDE_runs.json.gz | jq -r '.[0].bfitness' 
 -49.407688271493186
 ```
