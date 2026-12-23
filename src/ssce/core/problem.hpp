@@ -229,7 +229,7 @@ class problem : public interface {
                    std::string("0"));
         add_option(options, "cudaMode", "CUDA evaluation mode: block | thread | warp ", cuda_mode,
                    "block");
-        add_option(options, "gpus", "Comma-separated GPU indices to use (e.g. 0,2). Default: 0",
+        add_option(options, "gpus", "Comma-separated GPU indices to use (e.g. 0,2). Default: all",
                    gpus, {});
 #endif
     }
