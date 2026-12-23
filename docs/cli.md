@@ -388,12 +388,13 @@ you can run:
 ./ssce -r1 -a jDE -p LJC --runtimeLmt 60 --log 1
 ```
 
-The value of the `--log` option can be set to:
+The value of the `--log` option can be set to one of the following levels, where each level also
+includes the output of the lower ones:
 
 - `0`: Basic logging (only summarization and configuration files)
 - `1`: Logging for each run
-- `2`: Logging the whole best solution in summarization file
-- `3`: Logging the whole best solution in each run file
+- `2`: Logging the whole best solution (`bsolution`) in summarization file
+- `3`: Logging the whole best solution in each entry of the run files
 
 In the case of large-scale optimization problems and logging the whole best solution, the output
 files can become very large. In such cases, it is recommended to use a lower log level or to adjust
