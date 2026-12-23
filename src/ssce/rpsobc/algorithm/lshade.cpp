@@ -182,9 +182,16 @@ void lshade::selection(std::mt19937 &rng) {
 void lshade::update_memory() {
     if (!success_sf.empty()) {
         double temp_sum_sf = 0, temp_sum_cr = 0, sum = 0;
-        memory_sf[memory_pos] = memory_cr[memory_pos] = 0;
         for (size_t i = 0; i < success_sf.size(); i++)
             sum += dif_fitness[i];
+        // Improvements can underflow to 0; weights would be 0/0 = NaN, so skip the update.
+        if (sum <= 0) {
+            success_sf.clear();
+            success_cr.clear();
+            dif_fitness.clear();
+            return;
+        }
+        memory_sf[memory_pos] = memory_cr[memory_pos] = 0;
         for (size_t i = 0; i < success_sf.size(); i++) {
             const double weight = dif_fitness[i] / sum;
             memory_sf[memory_pos] += weight * success_sf[i] * success_sf[i];
