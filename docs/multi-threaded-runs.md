@@ -65,12 +65,12 @@ user    602m10,645s
 sys     0m46,311s
 ```
 
-In this example, we run 51 independent runs of the `jDE` algorithm on each of the 30 functions and 3
-dimensions (10, 30, 50) in the `CEC17` benchmark suite, as specified in the technical report. The
-`--threads 12` option allows 12 runs to execute concurrently, which significantly reduces the total
-execution time to 58 minutes, while sequential execution would take approximately 12 hours. By using
-more concurrent runs, we can perform more evaluations of algorithms or mechanisms and, therefore,
-develop better algorithms in a shorter time.
+In this example, we run 51 independent runs of the `jDE` algorithm on each of the 30 functions and 4
+dimensions (10, 30, 50, 100) in the `CEC17` benchmark suite, as specified in the technical report.
+The `--threads 12` option allows 12 runs to execute concurrently, which significantly reduces the
+total execution time to 58 minutes, while sequential execution would take approximately 12 hours. By
+using more concurrent runs, we can perform more evaluations of algorithms or mechanisms and,
+therefore, develop better algorithms in a shorter time.
 
 > **Note:** Concurrent runs are not supported with the CUDA evaluator. Combining `--eval cuda` and
 > `--threads` greater than 1 is rejected with an error, and so is `-t` with `--threads` greater than
