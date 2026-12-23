@@ -123,7 +123,7 @@ namespace ssce::rpsobc::problem {
                         shr[2][i] = std::sqrt(1.0 / shr[0][0]) * std::exp(-shr[0][0] / 2.0 / D / (delta[i] * delta[i]));
                     else shr[2][i] = std::numeric_limits<double>::max();
                     shr[3][1] += shr[2][i];
-                    if (shr[3][1] > shr[3][0]) shr[3][0] = shr[2][i];
+                    if (shr[2][i] > shr[3][0]) shr[3][0] = shr[2][i];
                 }
                 __syncthreads();
             }
@@ -220,8 +220,7 @@ namespace ssce::rpsobc::problem {
             __syncthreads();
             sum(shr[2]);
             sum(shr[3]);
-            shr[3][0] *= s;
-            shr[3][0] += d * D;
+            if (tid == 0) shr[3][0] = shr[3][0] * s + d * D;
             if (fr) rotate<cf>(shr[1], shr[0], D);
             else {
                 for (unsigned int i = tid; i < D; i += blockDim.x) shr[0][i] = shr[1][i];
