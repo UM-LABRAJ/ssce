@@ -29,22 +29,6 @@ namespace ssce::rpsobc::problem {
         __constant__ double chebyshev_v;
         __constant__ double hilbert_v[100];
 
-        template<unsigned int size>
-        __device__ void warpReduce(volatile double *data, const unsigned int tid) {
-            if (size >= 64 && tid + 32 < blockDim.x)
-                data[tid] = data[tid] + data[tid + 32];
-            if (size >= 32 && tid + 16 < blockDim.x)
-                data[tid] = data[tid] + data[tid + 16];
-            if (size >= 16 && tid + 8 < blockDim.x)
-                data[tid] = data[tid] + data[tid + 8];
-            if (size >= 8 && tid + 4 < blockDim.x)
-                data[tid] = data[tid] + data[tid + 4];
-            if (size >= 4 && tid + 2 < blockDim.x)
-                data[tid] = data[tid] + data[tid + 2];
-            if (size >= 2 && tid + 1 < blockDim.x)
-                data[tid] = data[tid] + data[tid + 1];
-        }
-
         __device__ void sum(double data[]) {
             const unsigned int tid = threadIdx.x;
             for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {

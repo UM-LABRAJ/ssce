@@ -128,21 +128,6 @@ namespace ssce::rpsobc::problem {
             if (lane == 0) f[idx] = e1 / 4.0 + 4.0 * e2;
         }
 
-        __device__ void pfo_warp_reduce(volatile double *e1, volatile double *e2, const unsigned int tid) {
-            e1[tid] = e1[tid] + e1[tid + 32];
-            e1[tid] = e1[tid] + e1[tid + 16];
-            e1[tid] = e1[tid] + e1[tid + 8];
-            e1[tid] = e1[tid] + e1[tid + 4];
-            e1[tid] = e1[tid] + e1[tid + 2];
-            e1[tid] = e1[tid] + e1[tid + 1];
-            e2[tid] = e2[tid] + e2[tid + 32];
-            e2[tid] = e2[tid] + e2[tid + 16];
-            e2[tid] = e2[tid] + e2[tid + 8];
-            e2[tid] = e2[tid] + e2[tid + 4];
-            e2[tid] = e2[tid] + e2[tid + 2];
-            e2[tid] = e2[tid] + e2[tid + 1];
-        }
-
         __global__
         void evaluate_block(const double solution[], double f[], const unsigned int D) {
             assert(blockDim.x>=64);
@@ -217,15 +202,14 @@ namespace ssce::rpsobc::problem {
             }
 
             __syncthreads();
-            for (unsigned int s = blockDim.x / 2; s > 32; s >>= 1) {
+            for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {
+                // Only the lower half writes, so no thread changes a value that another one reads.
                 if (tid < s) {
                     e1[tid] += e1[tid + s];
                     e2[tid] += e2[tid + s];
                 }
                 __syncthreads();
             }
-            if (tid < 32) pfo_warp_reduce(e1, e2, tid);
-            __syncthreads();
 
             f[blockIdx.x] = e1[0] / 4 + 4 * e2[0];
         }

@@ -166,14 +166,15 @@ namespace ssce::rpsobc::problem {
             __syncthreads();
         }
 
-        template<unsigned int blockSize>
-        __device__ void warpReduce(volatile double *sdata, unsigned int tid) {
-            if (blockSize >= 64 && tid + 32 < blockDim.x) sdata[tid] = sdata[tid] + sdata[tid + 32];
-            if (blockSize >= 32 && tid + 16 < blockDim.x) sdata[tid] = sdata[tid] + sdata[tid + 16];
-            if (blockSize >= 16 && tid + 8 < blockDim.x) sdata[tid] = sdata[tid] + sdata[tid + 8];
-            if (blockSize >= 8 && tid + 4 < blockDim.x) sdata[tid] = sdata[tid] + sdata[tid + 4];
-            if (blockSize >= 4 && tid + 2 < blockDim.x) sdata[tid] = sdata[tid] + sdata[tid + 2];
-            if (blockSize >= 2 && tid + 1 < blockDim.x) sdata[tid] = sdata[tid] + sdata[tid + 1];
+        /// Sum the values of all threads in the block into data[0]. In each step, only the lower half
+        /// of the threads writes, so no thread changes a value that another thread reads.
+        __device__
+        void reduce_sum(double data[]) {
+            const unsigned int tid = threadIdx.x;
+            for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {
+                if (tid < s) data[tid] += data[tid + s];
+                __syncthreads();
+            }
         }
 
         __device__
@@ -185,12 +186,7 @@ namespace ssce::rpsobc::problem {
                 sum += std::pow(1.0e6, i / (D - 1.0)) * sol[i] * sol[i];
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
         __device__
@@ -205,12 +201,7 @@ namespace ssce::rpsobc::problem {
                 sum += sol[i] * sol[i] - 10 * std::cos(2 * std::numbers::pi * sol[i]) + 10;
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
         __device__
@@ -226,21 +217,11 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum1;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
             if (tid == 0) sum1 = sdata[1][0];
             sdata[1][tid] = sum2;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
             if (tid == 0) {
                 sdata[1][0] = -20.0 * std::exp(-0.2 * std::sqrt(sum1 / D)) -
                               std::exp(sdata[1][0] / D) + 20.0 + std::numbers::e;
@@ -262,12 +243,7 @@ namespace ssce::rpsobc::problem {
             for (unsigned int i = tid; i < D; i += blockDim.x) sum += sdata[1][i] * sdata[1][i];
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
         __device__
@@ -277,12 +253,7 @@ namespace ssce::rpsobc::problem {
             for (unsigned int i = tid; i < D; i += blockDim.x) sum += sol[i] * sol[i];
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
 
@@ -299,12 +270,7 @@ namespace ssce::rpsobc::problem {
             __syncthreads();
             sdata[1][tid] = r;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
         __device__
@@ -335,12 +301,7 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
             if (tid == 0) sum = sdata[1][0];
             for (unsigned int i = tid; i < D - c; i += blockDim.x) sdata[1][i] = sdata[0][c_permutation[i + c]];
             __syncthreads();
@@ -362,12 +323,7 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
             if (tid == 0) sum = sdata[1][0];
             for (unsigned int i = tid; i < D - c; i += blockDim.x) sdata[1][i] = sdata[0][c_permutation[i + c]];
             __syncthreads();
@@ -389,12 +345,7 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
             if (tid == 0) sum = sdata[1][0];
             for (unsigned int i = tid; i < D - c; i += blockDim.x) sdata[1][i] = sdata[0][c_permutation[i + c]];
             __syncthreads();
@@ -416,12 +367,7 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
             if (tid == 0) sum = sdata[1][0];
             for (unsigned int i = tid; i < D - c; i += blockDim.x) sdata[1][i] = sdata[0][c_permutation[i + c]];
             __syncthreads();
@@ -443,12 +389,7 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
         __device__
@@ -464,12 +405,7 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
         __device__
@@ -485,12 +421,7 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
         __device__
@@ -506,12 +437,7 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
         __device__
@@ -532,12 +458,7 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
         __device__
@@ -553,12 +474,7 @@ namespace ssce::rpsobc::problem {
             }
             sdata[1][tid] = sum;
             __syncthreads();
-            if (blockDim.x >= 128) {
-                if (tid < 64) sdata[1][tid] += sdata[1][tid + 64];
-                __syncthreads();
-            }
-            if (tid < 32) warpReduce<64>(sdata[1], tid);
-            __syncthreads();
+            reduce_sum(sdata[1]);
         }
 
         __device__
