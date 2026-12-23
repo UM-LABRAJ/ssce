@@ -582,6 +582,9 @@ void controller::do_runs() {
                                               std::move(std::get<1>(t)), std::move(std::get<2>(t)),
                                               {}));
     }
+    // Without runs, the results of previous runs must not be overwritten.
+    if (to_do.empty())
+        return;
 
     next_idx = 0;
 #ifdef USE_MPI
@@ -656,6 +659,11 @@ int controller::run() {
             print_info();
         if (parse_result.count("version"))
             print_version();
+        // Printing information without any runs must not write files.
+        const bool print_only = parse_result.arguments().empty() || parse_result.count("help") ||
+                                parse_result.count("info") || parse_result.count("version");
+        if (print_only && num_runs == 0 && !benchmark && !test)
+            return 0;
         if (alg != nullptr && prob != nullptr)
             write_config();
         do_runs();
