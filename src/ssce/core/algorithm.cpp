@@ -53,7 +53,7 @@ void algorithm::run(std::unique_ptr<problem> &run_prob) {
         std::vector<std::mt19937> rng(num_threads);
 
         // Proper seeding: seed rng[0] first, then use it to seed others.
-        rng[0].seed(seed_ + get_node_rank());
+        rng[0].seed(get_seed());
         for (size_t i = 1; i < num_threads; ++i) {
             rng[i].seed(rng[0]());
         }

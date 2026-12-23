@@ -22,6 +22,7 @@
 
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <exception>
 #include <fstream>
 #include <memory>
@@ -109,8 +110,23 @@ class algorithm : public interface {
     /** @brief Set RNG seed used by the worker threads. */
     void set_seed(const size_t seed) { seed_ = seed; }
 
-    /** @brief Get RNG seed used by the algorithm. */
-    size_t get_seed() const { return seed_; }
+    /**
+     * @brief Get RNG seed used by the algorithm.
+     *
+     * In the distributed algorithm mode (--mpi alg) the seed is derived from the run seed and the
+     * node rank, so nodes and runs use different random sequences.
+     */
+    size_t get_seed() const {
+#ifdef USE_MPI
+        if (is_mpi() && get_num_nodes() > 1) {
+            std::seed_seq seq{seed_, get_node_rank()};
+            std::uint32_t node_seed = 0;
+            seq.generate(&node_seed, &node_seed + 1);
+            return node_seed;
+        }
+#endif
+        return seed_;
+    }
 
     /** @brief Set maximum number of NFEs allowed for the run. */
     void set_nfes_lmt(const size_t nfes_lmt) { nfes_lmt_ = nfes_lmt; }
