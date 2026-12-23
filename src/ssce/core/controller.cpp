@@ -571,6 +571,17 @@ void controller::do_runs() {
     }
 #endif
 
+    // CUDA constants are shared per process, and copying them fails while another run captures its
+    // CUDA graph.
+    bool uses_cuda = prob != nullptr && prob->get_evaluator() == "cuda";
+#ifdef SSCE_CUDA_VERSION
+    uses_cuda = uses_cuda || test; // Tests include the CUDA evaluator.
+#endif
+    if (num_threads > 1 && uses_cuda)
+        throw std::invalid_argument(
+            "Concurrent runs are not supported with the CUDA evaluator; "
+            "use --threads 1 and --algThreads for parallelism within a run");
+
     if (num_runs > 0) {
         if (alg == nullptr)
             throw std::invalid_argument("Algorithm is required for performing runs");

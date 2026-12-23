@@ -87,3 +87,9 @@ speed of 3750 evaluations per second, while CUDA evaluation achieved a speed of 
 per second. This means that the CUDA evaluation is approximately 51 times faster than the CPU
 evaluation in this case. The significantly higher speed of evaluation allows the optimization
 algorithm to reach a much better solution quality.
+
+> **Note:** Runs with `--eval cuda` must be executed with `--threads 1` (the default). This applies
+> to `-r` and `-b`, and also to tests (`-t`) in builds with CUDA support. Problem constants on the
+> GPU are shared by all runs within a process, so concurrent runs could crash or, in benchmarks,
+> overwrite each other's data. Such a combination is rejected with an error. Use `--algThreads` for
+> parallelism within a run and `--gpus` to select the GPUs.
