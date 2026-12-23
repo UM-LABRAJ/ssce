@@ -174,7 +174,7 @@ target_include_directories(core PUBLIC
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-target_link_libraries(core ${MPI_LIBRARIES} ${CUDART_LIBRARY} Threads::Threads)
+target_link_libraries(core ${MPI_LIBRARIES} ${CUDART_LIBRARY} Threads::Threads ZLIB::ZLIB)
 
 add_library(rpsobc ${RPSOBC})
 target_include_directories(rpsobc PUBLIC
@@ -182,16 +182,15 @@ target_include_directories(rpsobc PUBLIC
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 target_compile_definitions(rpsobc PUBLIC DATA_DIR="${CMAKE_INSTALL_FULL_DATADIR}/ssce")
+target_link_libraries(rpsobc core)
 
 add_executable(ssce src/ssce/main.cpp)
-target_link_libraries(ssce rpsobc core ${MPI_LIBRARIES} ${CUDART_LIBRARY} Threads::Threads ZLIB::ZLIB)
+target_link_libraries(ssce rpsobc core)
 
 install(TARGETS core rpsobc ssce
-        EXPORT ssceTargets
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT Runtime
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT Runtime
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT Devel
-        INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/src/ssce/
