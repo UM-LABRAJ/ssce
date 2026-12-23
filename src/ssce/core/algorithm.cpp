@@ -172,8 +172,7 @@ bool algorithm::next_iteration() {
     barrier();
     bool should_stop = stop.load();
 #ifdef USE_MPI
-    if (is_mpi() && get_num_nodes() > 1)
-        should_stop = mpi_stop.load();
+    should_stop = should_stop || mpi_stop.load();
 #endif
     if (should_stop)
         next_iteration_stop_.store(true, std::memory_order_relaxed);

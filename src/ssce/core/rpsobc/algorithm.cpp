@@ -87,11 +87,15 @@ void algorithm::initialize(size_t MAX_Np) {
 }
 
 void algorithm::finalize() {
-#ifdef USE_MPI
-    if (is_mpi() && get_num_nodes() > 1)
-        mpi_.finalize();
-#endif
+    // Record the statistics first, so they do not include waiting for other nodes.
     core::algorithm::finalize();
+#ifdef USE_MPI
+    if (is_mpi() && get_num_nodes() > 1) {
+        if (!is_mpi_stop())
+            mpi_.wait_for_all(bfitness, best_sol, get_target_reached() && !sampling());
+        mpi_.finalize();
+    }
+#endif
 }
 
 void algorithm::best_solution(const population &pop, const size_t idx) {
@@ -183,7 +187,7 @@ void algorithm::sync_eval(population &pop, const size_t tid) {
 #ifdef USE_MPI
 void algorithm::mpi_tick(population &pop) {
     mpi_.tick(
-        bfitness, best_sol, get_nfes(), tfitness, get_nfes_lmt(), should_stop(),
+        bfitness, best_sol, get_target_reached() && !sampling(), should_stop(),
         [this, &pop](const std::vector<double> &sol, const double fitness) {
             if (fitness < bfitness) {
                 best_solution(pop, pop.replace_most_similar(sol, fitness));

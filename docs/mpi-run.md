@@ -33,3 +33,21 @@ utilize multiple nodes to perform the optimization, which can lead to better res
 found solution is distributed across multiple processes and each node has its own optimization 
 strategy. This is the reason why the best fitness value found by the MPI execution is better than 
 the sequential execution.
+
+## Synchronization and stopping conditions
+
+The `--mpiSync` option sets the synchronization period in seconds (default 0.5). With `--mpiSync 0`,
+processes synchronize after every population evaluation. At each synchronization, processes exchange
+the best solution and check whether the run should stop.
+
+- **`--nfesLmt` and `--runtimeLmt` apply to each process**, exactly as in a run without MPI. For
+  example, 4 processes with `--nfesLmt 1000000` perform about 4000000 evaluations in total. Take this
+  into account when comparing results with a run without MPI. The number of evaluations of each
+  process is reported as `nfes` in its results.
+- **A process that reaches its limit waits for the others.** It stops evaluating solutions but still
+  takes part in the synchronization until all processes finish. Its reported `runtime` and `speed` do
+  not include the waiting time.
+- **Reaching the target fitness stops all processes** at the next synchronization.
+
+Algorithm developers do not need to handle MPI: `get_nfes()` and `get_nfes_lmt()` have the same
+meaning with and without it.

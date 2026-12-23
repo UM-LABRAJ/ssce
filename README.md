@@ -202,8 +202,10 @@ benchmarking time:
   - `--mpi run` distributes runs across MPI processes,
   - `--mpi alg` distributes algorithm execution across MPI processes with synchronization controlled
     by `--mpiSync`.
-  - `--mpiSync` controls synchronization frequency in distributed algorithm mode (0.0 = no sync, 1.0
-    = sync every second).
+  - `--mpiSync` sets the synchronization period in seconds in distributed algorithm mode (0 =
+    synchronize after every population evaluation, 1.0 = synchronize every second).
+  - In distributed algorithm mode, `--nfesLmt` and `--runtimeLmt` apply to each process
+    ([Doc](docs/mpi-run.md)).
 
 ## Implementation illustration
 

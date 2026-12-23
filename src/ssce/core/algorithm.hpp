@@ -182,6 +182,9 @@ class algorithm : public interface {
 
     /** @brief Set the MPI stop flag to signal termination across nodes (MPI mode). */
     void set_mpi_stop(const bool s = true) { mpi_stop = s; }
+
+    /** @brief Check whether all MPI nodes have agreed to stop. */
+    bool is_mpi_stop() const { return mpi_stop; }
 #endif
 
     /**

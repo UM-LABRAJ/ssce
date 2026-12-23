@@ -21,8 +21,8 @@ namespace ssce::core::rpsobc {
 /**
  *  @brief Helper class to manage MPI-based synchronization and communication for the RPSOBC
  * algorithm. It handles periodic synchronization of the best solution and fitness across all nodes,
- * as well as checking for stopping conditions based on the global best fitness and number of
- * function evaluations. The synchronization is performed asynchronously to minimize idle time, and
+ * as well as deciding together when to stop: when any node reaches the target fitness or when all
+ * nodes finish. The synchronization is performed asynchronously to minimize idle time, and
  * the class provides methods to reset the state, tick the synchronization logic, and finalize the
  * communication at the end of the algorithm.
  */
@@ -31,9 +31,7 @@ class mpi {
     /**
      * @brief Reset the MPI synchronization state with the given parameters. This should be called
      * at the beginning of the algorithm run or when restarting it. It initializes the
-     * synchronization period, problem dimension, number of nodes, and node rank, as well as
-     * resetting the internal state for tracking the best fitness and number of function
-     * evaluations.
+     * synchronization period, problem dimension, number of nodes, and node rank.
      * @param sync_period The period (in seconds) between synchronization rounds. A value of 0 means
      * no synchronization.
      * @param dimension The dimensionality of the problem being solved, used to size the solution
@@ -50,9 +48,6 @@ class mpi {
         num_nodes_ = num_nodes;
         node_rank_ = static_cast<int>(node_rank);
         last_sync_time_ = MPI_Wtime();
-        last_best_fitness_ = std::numeric_limits<double>::max();
-        last_nfes_global_ = 0;
-        have_exchange_state_ = false;
         pending_ = Pending{};
         pending_.solution.resize(dimension_);
         pending_.fitness_by_rank.resize(num_nodes_, std::numeric_limits<double>::max());
@@ -74,10 +69,9 @@ class mpi {
         MPI_Initialized(&initialized);
         MPI_Finalized(&finalized);
         if (initialized && !finalized)
-            MPI_Waitall(2, pending_.reqs, MPI_STATUSES_IGNORE);
+            MPI_Wait(&pending_.req, MPI_STATUS_IGNORE);
         pending_.pending = false;
-        pending_.reqs[0] = MPI_REQUEST_NULL;
-        pending_.reqs[1] = MPI_REQUEST_NULL;
+        pending_.req = MPI_REQUEST_NULL;
     }
 
     /**
@@ -87,9 +81,8 @@ class mpi {
      * of the global best solution and can terminate promptly when the target fitness is reached or
      * other stopping conditions are met. The method checks if the synchronization period has
      * elapsed since the last synchronization, and if so, it completes any pending asynchronous
-     * rounds, checks for stopping conditions based on the global best fitness and number of
-     * function evaluations, and starts a new asynchronous round to exchange the local best solution
-     * and fitness across all nodes.
+     * round, checks the stopping conditions using the current state of all nodes, and starts a new
+     * asynchronous round to exchange the best solution across all nodes.
      * @tparam ApplyBest  //< Type of the callable used to apply the best solution and fitness
      * received from other nodes.
      * @tparam SetStop   //< Type of the callable used to set the stopping status based on the
@@ -98,14 +91,10 @@ class mpi {
      * determine the best solution to share with other nodes.
      * @param local_best_solution //< The best solution vector found locally on this node, used to
      * share with other nodes if it has the best fitness.
-     * @param local_nfes  //< The number of function evaluations performed locally on this node,
-     * used to compute the global number of evaluations during synchronization.
-     * @param target_fitness  //< The target fitness value that, if reached by any node, should
-     * trigger the stopping condition across all nodes.
-     * @param nfes_limit  //< The limit on the number of function evaluations that, if reached
-     * globally across all nodes, should trigger the stopping condition.
-     * @param local_stop //< A boolean indicating whether the local stopping condition has been met
-     * on this node, used to contribute to the global stopping condition.
+     * @param target_reached //< Whether this node has reached the target fitness, which stops all
+     * nodes.
+     * @param finished //< Whether this node has finished (e.g., reached its evaluation or runtime
+     * limit). Other nodes continue until they finish as well.
      * @param apply_best //< A callable that takes the best solution vector and fitness received
      * from other nodes and injects it to the local population (e.g., replacing the most similar
      * solution).
@@ -114,8 +103,8 @@ class mpi {
      */
     template <typename ApplyBest, typename SetStop>
     void tick(const double local_best_fitness, const std::vector<double> &local_best_solution,
-              const uint64_t local_nfes, const double target_fitness, const uint64_t nfes_limit,
-              const bool local_stop, ApplyBest &&apply_best, SetStop &&set_stop) {
+              const bool target_reached, const bool finished, ApplyBest &&apply_best,
+              SetStop &&set_stop) {
         complete_if_ready(apply_best);
 
         const double now = MPI_Wtime();
@@ -124,8 +113,28 @@ class mpi {
         last_sync_time_ = now;
 
         complete_pending(apply_best);
-        check_stop(target_fitness, nfes_limit, local_stop, set_stop);
-        start_async_round(local_best_fitness, local_best_solution, local_nfes);
+        set_stop(check_stop(target_reached, finished));
+        start_async_round(local_best_fitness, local_best_solution);
+    }
+
+    /**
+     * @brief Wait until all nodes finish or any node reaches the target fitness. This should be
+     * called by a node that has finished before the others. The node no longer evaluates solutions,
+     * but it must take part in the synchronization rounds, because MPI collective operations
+     * require all nodes. Solutions received while waiting are ignored.
+     * @param local_best_fitness The best fitness value found locally on this node.
+     * @param local_best_solution The best solution vector found locally on this node.
+     * @param target_reached Whether this node has reached the target fitness.
+     */
+    void wait_for_all(const double local_best_fitness,
+                      const std::vector<double> &local_best_solution, const bool target_reached) {
+        bool stop = false;
+        while (!stop) {
+            finalize();
+            // The same order of collective operations as in tick().
+            stop = check_stop(target_reached, true);
+            start_async_round(local_best_fitness, local_best_solution);
+        }
     }
 
     /**
@@ -138,10 +147,9 @@ class mpi {
     void finalize() {
         if (!pending_.pending)
             return;
-        check(MPI_Waitall(2, pending_.reqs, MPI_STATUSES_IGNORE), "MPI_Waitall");
+        check(MPI_Wait(&pending_.req, MPI_STATUS_IGNORE), "MPI_Wait");
         pending_.pending = false;
-        pending_.reqs[0] = MPI_REQUEST_NULL;
-        pending_.reqs[1] = MPI_REQUEST_NULL;
+        pending_.req = MPI_REQUEST_NULL;
     }
 
   private:
@@ -152,11 +160,9 @@ class mpi {
     struct Pending {
         std::vector<double> solution;
         std::vector<double> fitness_by_rank;
-        uint64_t nfes_local{0};
-        uint64_t nfes_global{0};
         double best_fitness{std::numeric_limits<double>::max()};
         int root_rank{-1};
-        MPI_Request reqs[2] = {MPI_REQUEST_NULL, MPI_REQUEST_NULL};
+        MPI_Request req{MPI_REQUEST_NULL};
         bool pending{false};
     };
 
@@ -170,16 +176,6 @@ class mpi {
                           // the fitness vector for synchronization.
     int node_rank_{0};    //> Rank of the current MPI node, used to identify the source of fitness
                           // values during synchronization.
-    double last_best_fitness_{
-        std::numeric_limits<double>::max()}; //> The best fitness value received from other nodes
-                                             // during the last synchronization round, used to check
-                                             // for stopping conditions.
-    uint64_t last_nfes_global_{
-        0}; //> The global number of function evaluations computed during the last synchronization
-            // round, used to check for stopping conditions.
-    bool have_exchange_state_{false}; //> Flag indicating whether the state from the last
-                                      // synchronization round (best fitness and global nfes) is
-                                      // available and can be used for checking stopping conditions.
     Pending pending_{}; //> State of the currently pending asynchronous synchronization round for
                         // broadcasting, MPI request handles, and pending status.
 
@@ -203,9 +199,8 @@ class mpi {
      * consume the results and apply the best solution. This should be called periodically (e.g., at
      * the beginning of tick()) to ensure that the results from the previous synchronization round
      * are processed as soon as they are ready. It checks if there are pending requests, and if so,
-     * it tests for their completion using MPI_Testall. If the requests have completed, it updates
-     * the internal state with the best fitness and global number of evaluations received from other
-     * nodes, applies the best solution using the provided callable, and resets the pending state.
+     * it tests for their completion using MPI_Test. If the request has completed, it applies
+     * the best solution using the provided callable and resets the pending state.
      * @tparam ApplyBest
      * @param apply_best
      */
@@ -213,12 +208,11 @@ class mpi {
         if (!pending_.pending)
             return;
         int done = 0;
-        check(MPI_Testall(2, pending_.reqs, &done, MPI_STATUSES_IGNORE), "MPI_Testall");
+        check(MPI_Test(&pending_.req, &done, MPI_STATUS_IGNORE), "MPI_Test");
         if (!done)
             return;
         pending_.pending = false;
-        pending_.reqs[0] = MPI_REQUEST_NULL;
-        pending_.reqs[1] = MPI_REQUEST_NULL;
+        pending_.req = MPI_REQUEST_NULL;
         consume_completed_round(apply_best);
     }
 
@@ -227,31 +221,24 @@ class mpi {
      * results, and apply the best solution. This should be called when the algorithm run is stopped
      * or restarted to ensure that any in-flight MPI requests are completed and the results are
      * processed. It checks if there are pending requests, and if so, it waits for them to complete
-     * using MPI_Waitall. After that, it updates the internal state with the best fitness and global
-     * number of evaluations received from other nodes, applies the best solution using the provided
-     * callable, and resets the pending state.
+     * using MPI_Wait. After that, it applies the best solution using the provided callable and
+     * resets the pending state.
      * @tparam ApplyBest
      * @param apply_best
      */
     template <typename ApplyBest> void complete_pending(ApplyBest &&apply_best) {
         if (!pending_.pending)
             return;
-        check(MPI_Waitall(2, pending_.reqs, MPI_STATUSES_IGNORE), "MPI_Waitall");
+        check(MPI_Wait(&pending_.req, MPI_STATUS_IGNORE), "MPI_Wait");
         pending_.pending = false;
-        pending_.reqs[0] = MPI_REQUEST_NULL;
-        pending_.reqs[1] = MPI_REQUEST_NULL;
+        pending_.req = MPI_REQUEST_NULL;
         consume_completed_round(apply_best);
     }
 
     /**
-     * @brief Consume the results from a completed synchronization round and apply the best
-     * solution. This should be called after confirming that the pending asynchronous round has
-     * completed (e.g., in complete_if_ready() or complete_pending()) to update the internal state
-     * with the results received from other nodes and apply the best solution to the local state. It
-     * updates the last best fitness and global number of evaluations with the values received from
-     * the synchronization round, sets the flag indicating that the exchange state is available, and
-     * calls the provided callable to apply the best solution and fitness received from other nodes
-     * to the local state (e.g., updating the best solution in the population).
+     * @brief Apply the best solution received in a completed synchronization round. This should be
+     * called after confirming that the pending asynchronous round has completed (e.g., in
+     * complete_if_ready() or complete_pending()).
      * @tparam ApplyBest The type of the callable used to apply the best solution and fitness
      * received from other nodes.
      * @param apply_best The callable that takes the best solution vector and fitness received from
@@ -259,47 +246,24 @@ class mpi {
      * population).
      */
     template <typename ApplyBest> void consume_completed_round(ApplyBest &&apply_best) {
-        last_best_fitness_ = pending_.best_fitness;
-        last_nfes_global_ = pending_.nfes_global;
-        have_exchange_state_ = true;
         apply_best(pending_.solution, pending_.best_fitness);
     }
 
     /**
-     *  @brief Check the stopping conditions based on the global best fitness and number of function
-     * evaluations received from other nodes during the last synchronization round, as well as the
-     * local stopping condition. This should be called after confirming that the results from the
-     * last synchronization round are available (e.g., in complete_if_ready() or complete_pending())
-     * to determine if the algorithm should stop based on the global state. It checks if the best
-     * fitness received from other nodes is better than or equal to the target fitness, or if the
-     * global number of function evaluations is greater than or equal to the specified limit. If
-     * either of these conditions is met, it sets the local stopping flag. It then performs an
-     *  MPI_Allreduce to combine the local stopping flags from all nodes and determine if any node
-     * has met the stopping condition, and sets the global stopping status accordingly using the
-     * provided callable.
-     * @tparam SetStop The type of the callable used to set the stopping status based on the global
-     * stopping conditions.
-     * @param target_fitness The target fitness value that, if reached by any node, should trigger
-     * the stopping condition across all nodes.
-     * @param nfes_limit The limit on the number of function evaluations that, if reached globally
-     * across all nodes, should trigger the stopping condition.
-     * @param local_stop A boolean indicating whether the local stopping condition has been met on
-     * this node, used to contribute to the global stopping condition.
-     * @param set_stop A callable that takes a boolean indicating whether the global stopping
-     * condition has been met and sets the local stopping status accordingly.
+     * @brief Decide together with all other nodes whether to stop. The nodes stop if any node has
+     * reached the target or if all nodes have finished. A single MPI_Allreduce sums both flags, so
+     * all nodes receive the same values and make the same decision.
+     * @param target_reached Whether this node has reached the target fitness.
+     * @param finished Whether this node has finished (e.g., reached its evaluation or runtime
+     * limit).
+     * @return True if all nodes should stop.
      */
-    template <typename SetStop>
-    void check_stop(const double target_fitness, const uint64_t nfes_limit, const bool local_stop,
-                    SetStop &&set_stop) const {
-        int local = local_stop ? 1 : 0;
-        if (have_exchange_state_ &&
-            (last_best_fitness_ <= target_fitness || last_nfes_global_ >= nfes_limit))
-            local = 1;
-
-        int global = 0;
-        check(MPI_Allreduce(&local, &global, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD),
+    bool check_stop(const bool target_reached, const bool finished) const {
+        const int local[2] = {target_reached ? 1 : 0, finished ? 1 : 0};
+        int global[2] = {0, 0};
+        check(MPI_Allreduce(local, global, 2, MPI_INT, MPI_SUM, MPI_COMM_WORLD),
               "MPI_Allreduce(stop)");
-        set_stop(global != 0);
+        return global[0] > 0 || global[1] == static_cast<int>(num_nodes_);
     }
 
     /**
@@ -311,19 +275,15 @@ class mpi {
      * global best fitness and the rank of the node that has the best fitness, and if the current
      * node has the best fitness, it prepares the local best solution for broadcasting. It then
      *  initiates an asynchronous broadcast of the best solution from the root node to all other
-     * nodes using MPI_Ibcast, and initiates an asynchronous all-reduce to compute the global number
-     * of function evaluations using MPI_Iallreduce. Finally, it sets the pending state to indicate
-     * that there is an ongoing synchronization round.
+     * nodes using MPI_Ibcast. Finally, it sets the pending state to indicate that there is an
+     * ongoing synchronization round.
      * @param local_best_fitness The best fitness value found locally on this node, used to
      * determine the best solution to share with other nodes.
      * @param local_best_solution The best solution vector found locally on this node, used to share
      * with other nodes if it has the best fitness.
-     * @param local_nfes The number of function evaluations performed locally on this node, used to
-     * compute the global number of evaluations during synchronization.
      */
     void start_async_round(const double local_best_fitness,
-                           const std::vector<double> &local_best_solution,
-                           const uint64_t local_nfes) {
+                           const std::vector<double> &local_best_solution) {
         if (local_best_solution.size() != dimension_)
             throw std::runtime_error("MPI exchange: local best solution size mismatch");
 
@@ -342,13 +302,8 @@ class mpi {
                       pending_.solution.begin());
 
         check(MPI_Ibcast(pending_.solution.data(), static_cast<int>(dimension_), MPI_DOUBLE,
-                         pending_.root_rank, MPI_COMM_WORLD, &pending_.reqs[0]),
+                         pending_.root_rank, MPI_COMM_WORLD, &pending_.req),
               "MPI_Ibcast(best_solution)");
-
-        pending_.nfes_local = local_nfes;
-        check(MPI_Iallreduce(&pending_.nfes_local, &pending_.nfes_global, 1, MPI_UINT64_T, MPI_SUM,
-                             MPI_COMM_WORLD, &pending_.reqs[1]),
-              "MPI_Iallreduce(nfes)");
 
         pending_.pending = true;
     }
