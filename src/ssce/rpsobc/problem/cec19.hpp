@@ -81,7 +81,16 @@ class cec19 final : public core::rpsobc::problem {
     /**
      * @brief Destructor.
      */
-    ~cec19() override = default;
+    ~cec19() override {
+#ifdef SSCE_CUDA_VERSION
+        cuda_free(cuda_rotate);
+#endif
+    }
+
+    /**
+     * @brief Assignment is disabled, because device memory has a single owner.
+     */
+    cec19 &operator=(const cec19 &) = delete;
 
     /**
      * @brief Create a polymorphic clone of this problem instance.

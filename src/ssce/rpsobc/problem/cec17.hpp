@@ -84,7 +84,17 @@ class cec17 : public core::rpsobc::problem {
     /**
      * @brief Destructor.
      */
-    ~cec17() override = default;
+    ~cec17() override {
+#ifdef SSCE_CUDA_VERSION
+        cuda_free(cuda_rotate);
+        cuda_free(cuda_shuffle);
+#endif
+    }
+
+    /**
+     * @brief Assignment is disabled, because device memory has a single owner.
+     */
+    cec17 &operator=(const cec17 &) = delete;
 
     /**
      * @brief Create a polymorphic clone of this problem instance.

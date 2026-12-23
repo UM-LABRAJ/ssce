@@ -182,6 +182,20 @@ class problem : public interface {
     }
 
     /**
+     * @brief Free device buffers. Errors are ignored, so it can be called from destructors.
+     * @param buffers Pointers to device memory, indexed by CUDA device; nullptr if not allocated.
+     */
+    template <typename T> static void cuda_free(std::vector<T *> &buffers) noexcept {
+        for (size_t d = 0; d < buffers.size(); d++) {
+            if (buffers[d] == nullptr)
+                continue;
+            cudaSetDevice(static_cast<int>(d));
+            cudaFree(buffers[d]);
+            buffers[d] = nullptr;
+        }
+    }
+
+    /**
      * @brief Get the GPU evaluation mode for CUDA evaluation.
      * @return GPU evaluation mode (thread, warp, block)
      */

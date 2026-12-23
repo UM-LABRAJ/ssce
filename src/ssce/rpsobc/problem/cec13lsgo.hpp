@@ -54,7 +54,16 @@ class cec13lsgo final : public core::rpsobc::problem {
     /***
      * @brief Destructor.
      */
-    ~cec13lsgo() override = default;
+    ~cec13lsgo() override {
+#ifdef SSCE_CUDA_VERSION
+        cuda_free(cuda_r100);
+#endif
+    }
+
+    /***
+     * @brief Assignment is disabled, because device memory has a single owner.
+     */
+    cec13lsgo &operator=(const cec13lsgo &) = delete;
 
     /***
      * @brief Create a polymorphic clone of this problem instance.
