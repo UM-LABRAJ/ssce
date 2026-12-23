@@ -55,6 +55,7 @@ void jsowpsm::parameters() {
 void jsowpsm::init() {
     const size_t D = get_problem()->get_D();
     max_Np = static_cast<int64_t>(std::round(std::sqrt(D) * std::log(D) * 25.0)); // jSO
+    max_Np = std::max<int64_t>(max_Np, 4); // The formula gives 0 for D = 1.
     initialize(max_Np);
     pop.init(max_Np, get_D(), get_chunk(), get_num_threads());
     children.init(max_Np, get_D(), get_chunk(), get_num_threads());
