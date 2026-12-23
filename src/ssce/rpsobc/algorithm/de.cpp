@@ -53,20 +53,31 @@ void de::init() {
     if (is_mpi())
         idx = get_node_rank() % strategy.size();
 #endif
-    if (strategy[idx] == "rand1")
+    // The strategies select different individuals, so the population must be large enough.
+    size_t min_Np = 0;
+    if (strategy[idx] == "rand1") {
         fun_strategy = &de::rand1;
-    else if (strategy[idx] == "rand2")
+        min_Np = 4;
+    } else if (strategy[idx] == "rand2") {
         fun_strategy = &de::rand2;
-    else if (strategy[idx] == "best1")
+        min_Np = 6;
+    } else if (strategy[idx] == "best1") {
         fun_strategy = &de::best1;
-    else if (strategy[idx] == "best2")
+        min_Np = 3;
+    } else if (strategy[idx] == "best2") {
         fun_strategy = &de::best2;
-    else if (strategy[idx] == "currentBest1")
+        min_Np = 5;
+    } else if (strategy[idx] == "currentBest1") {
         fun_strategy = &de::currentBest1;
-    else if (strategy[idx] == "currentRand1")
+        min_Np = 3;
+    } else if (strategy[idx] == "currentRand1") {
         fun_strategy = &de::currentRand1;
-    else
+        min_Np = 4;
+    } else
         throw std::runtime_error("Unknown DE strategy: " + strategy[idx]);
+    if (Np < min_Np)
+        throw std::runtime_error("Strategy " + strategy[idx] + " requires Np >= " +
+                                 std::to_string(min_Np));
     set_label(get_label() + "_" + strategy[idx]);
 }
 
