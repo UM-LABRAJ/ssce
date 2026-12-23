@@ -118,7 +118,7 @@ void jsowpsm::current_to_pbest_archive(std::mt19937 &rng, const size_t tid) {
     size_t r1, r2;
 
     size_t p_best, p_num;
-    p_num = static_cast<size_t>(round(static_cast<double>(pop.size()) * best_rate)),
+    p_num = static_cast<size_t>(round(static_cast<double>(pop.size()) * best_rate));
     p_num = round(p_num * P_PERCENT); // jSOwPSM - reducing the base p_num by P_PERCENT
 
     double mu_sf, mu_cr;
