@@ -33,7 +33,7 @@ class mpi {
      * at the beginning of the algorithm run or when restarting it. It initializes the
      * synchronization period, problem dimension, number of nodes, and node rank.
      * @param sync_period The period (in seconds) between synchronization rounds. A value of 0 means
-     * no synchronization.
+     * synchronization after every population evaluation.
      * @param dimension The dimensionality of the problem being solved, used to size the solution
      * vector.
      * @param num_nodes The total number of MPI nodes participating in the algorithm, used to size
@@ -167,7 +167,8 @@ class mpi {
     };
 
     double sync_period_{
-        0.0}; //> Synchronization period in seconds. A value of 0 means no synchronization.
+        0.0}; //> Synchronization period in seconds. A value of 0 means synchronization after
+              // every population evaluation.
     double last_sync_time_{0.0}; //> Timestamp of the last synchronization round, used to determine
                                  // when the next synchronization should occur.
     size_t dimension_{0}; //> Dimensionality of the problem being solved, used to size the solution

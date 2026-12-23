@@ -97,7 +97,7 @@ class de2 final : public core::rpsobc::algorithm {
   protected:
     /**
      *  @brief Initialize the algorithm before the main loop.
- ¸   */
+     */
     void init() override;
 
     /**
@@ -111,4 +111,4 @@ class de2 final : public core::rpsobc::algorithm {
 
 } // namespace ssce::rpsobc::algorithm
 
-#endif // SSCE_RPSOBC_ALGORITHM_DE_H
+#endif // SSCE_RPSOBC_ALGORITHM_DE2_H

@@ -47,7 +47,7 @@ void algorithm::set_bkt_fitness() {
 
 void algorithm::register_options(cxxopts::Options &options) {
     core::algorithm::register_options(options);
-    add_option(options, "tfitness", "Target fittnes value", tfitness,
+    add_option(options, "tfitness", "Target fitness value", tfitness,
                std::to_string(std::numeric_limits<double>::lowest()));
     add_option(options, "init", "Initial solution", init_sol, {});
     add_option(options, "samplingFit", "Fitness values for sampling", sampling_fit_, {});

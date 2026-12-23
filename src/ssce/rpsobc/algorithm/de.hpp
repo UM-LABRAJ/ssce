@@ -92,7 +92,7 @@ class de final : public core::rpsobc::algorithm {
   protected:
     /**
      *  @brief Initialize the algorithm before the main loop.
- ¸   */
+     */
     void init() override;
 
     /**

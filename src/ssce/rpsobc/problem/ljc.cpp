@@ -777,7 +777,7 @@ const std::vector<std::pair<size_t, double>> ljc::targets = {{2, -1},
 void ljc::add_info() {
     interface::add_info(
         "paper",
-        std::string("David J. Wales and Jonathan P. K. Doye, Global Optimization by") +
+        std::string("David J. Wales and Jonathan P. K. Doye, Global Optimization by ") +
             "Basin-Hopping and the Lowest Energy Structures of Lennard-Jones Clusters Containing "
             "up to 110 Atoms, " +
             "The Journal of Physical Chemistry A 1997 101 (28), 5111-5116, doi: 10.1021/jp970984n");
@@ -785,7 +785,7 @@ void ljc::add_info() {
 
 void ljc::register_options(cxxopts::Options &options) {
     problem::register_options(options);
-    add_option(options, "N", "Nmber of atoms", N_, "3");
+    add_option(options, "N", "Number of atoms", N_, "3");
 }
 
 void ljc::init() {
