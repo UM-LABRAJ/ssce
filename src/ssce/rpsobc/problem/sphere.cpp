@@ -38,7 +38,7 @@ void sphere::register_options(cxxopts::Options &options) {
 void sphere::benchmark(const std::shared_ptr<core::algorithm> alg,
                        std::vector<run_t> &to_do) const {
     for (size_t d = 10; d <= 100; d += 10) {
-        for (size_t run = 0; run < 100; run++) {
+        for (size_t run = 1; run <= 100; run++) {
             auto a = alg->clone();
             auto p = this->clone();
             a->set_bkt();

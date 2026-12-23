@@ -377,7 +377,7 @@ void pfo::init() {
 
 void pfo::benchmark(const std::shared_ptr<core::algorithm> alg, std::vector<run_t> &to_do) const {
     for (const auto &i : instance) {
-        for (size_t run = 0; run < 51; run++) {
+        for (size_t run = 1; run <= 51; run++) {
             auto a = alg->clone();
             std::unique_ptr<pfo> p(dynamic_cast<pfo *>(this->clone().release()));
             a->set_nfes_lmt(i.primary.length() * 2 * 100000);
