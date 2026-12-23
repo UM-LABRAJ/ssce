@@ -23,14 +23,13 @@
 namespace ssce::core::rpsobc::evaluator {
 /**
  * @brief Construct an evaluator with a reference to the problem instance and metadata.
- * @param prob Reference to the problem instance used for evaluation.
+ * @param prob Reference to the problem instance used for evaluation. It must already be
+ * initialized with init().
  * @param name Name of the evaluator (e.g., "cpu", "cuda").
  * @param num_threads Number of threads to use for evaluation (0 = auto-detect).
  * @param MAX_Np Maximum population size (used to determine chunk size for parallel evaluation).
  */
 evaluator::evaluator(problem &prob, std::string name, const size_t num_threads, const size_t MAX_Np)
     : prob_(prob), name_(std::move(name)), num_threads_(num_threads), MAX_Np_(MAX_Np),
-      D_(prob.get_D()), chunk_(prob_.get_chunk()) {
-    prob_.init();
-}
+      D_(prob.get_D()), chunk_(prob_.get_chunk()) {}
 } // namespace ssce::core::rpsobc::evaluator

@@ -81,6 +81,7 @@ bool weierstrass::test() const {
     constexpr size_t Np = 10, D = 10, num_threads = 1, tid = 0;
     const auto prob = clone();
     prob->set_D(D);
+    prob->init();
     core::rpsobc::population pop1;
     pop1.init(Np, D, Np, num_threads);
 
