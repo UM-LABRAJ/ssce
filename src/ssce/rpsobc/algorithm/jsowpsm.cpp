@@ -61,10 +61,11 @@ void jsowpsm::init() {
     check_parameter(PSM_CUTOFF >= 0 && PSM_CUTOFF <= 1, "clustStop", "in [0, 1]", PSM_CUTOFF);
     check_parameter(P_PERCENT > 0 && P_PERCENT <= 1, "pPercent", "in (0, 1]", P_PERCENT);
 
-    const size_t D = get_problem()->get_D();
+    initialize(); // Some problems set the dimension here, so max_Np must be computed afterwards.
+    const size_t D = get_D();
     max_Np = static_cast<int64_t>(std::round(std::sqrt(D) * std::log(D) * 25.0)); // jSO
     max_Np = std::max<int64_t>(max_Np, 4); // The formula gives 0 for D = 1.
-    initialize(max_Np);
+    initialize_evaluator(max_Np);
     pop.init(max_Np, get_D(), get_chunk(), get_num_threads());
     children.init(max_Np, get_D(), get_chunk(), get_num_threads());
     archive.reserve(static_cast<size_t>(std::round(static_cast<double>(max_Np) * arc_rate)));

@@ -46,7 +46,8 @@ void de::init() {
     check_parameter(Np >= 1, "Np", "at least 1", static_cast<double>(Np));
     check_parameter(F > 0, "F", "greater than 0", F);
     check_parameter(Cr >= 0 && Cr <= 1, "Cr", "in [0, 1]", Cr);
-    initialize(Np);
+    initialize();
+    initialize_evaluator(Np);
     pop.init(Np, get_D(), get_chunk(), get_num_threads());
     trial.init(Np, get_D(), get_chunk(), get_num_threads());
     if (strategy.empty())

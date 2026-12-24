@@ -40,7 +40,8 @@ void jde::register_options(cxxopts::Options &options) {
 
 void jde::init() {
     check_parameter(Np >= 1, "Np", "at least 1", static_cast<double>(Np));
-    initialize(Np);
+    initialize();
+    initialize_evaluator(Np);
     pop.init(Np, get_D(), get_chunk(), get_num_threads());
     trial.init(Np, get_D(), get_chunk(), get_num_threads());
     _pop.resize(Np, {0.5, 0.9});

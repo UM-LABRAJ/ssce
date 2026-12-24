@@ -89,6 +89,10 @@ auto main(const int argc, char *argv[]) -> int {
                 p->set_evaluator("cpu");
 #endif
             }
+            // LJC sets its dimension during the initialization of the problem.
+            ssce::rpsobc::problem::ljc ljc;
+            ljc.set_N(5);
+            c.add_test(ljc, *a, a->get_name() + "_" + ljc.get_name() + "_N5");
         }
     }
     return c.run();

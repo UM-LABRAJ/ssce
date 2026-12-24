@@ -49,8 +49,9 @@ void lshade::init() {
     check_parameter(arc_rate >= 0, "arcRate", "at least 0", arc_rate);
     check_parameter(best_rate > 0 && best_rate <= 1, "bestRate", "in (0, 1]", best_rate);
 
-    max_Np = static_cast<int64_t>(get_problem()->get_D()) * 18;
-    initialize(max_Np);
+    initialize(); // Some problems set the dimension here, so max_Np must be computed afterwards.
+    max_Np = static_cast<int64_t>(get_D()) * 18;
+    initialize_evaluator(max_Np);
     pop.init(max_Np, get_D(), get_chunk(), get_num_threads());
     children.init(max_Np, get_D(), get_chunk(), get_num_threads());
     archive.reserve(static_cast<size_t>(std::round(static_cast<double>(max_Np) * arc_rate)));

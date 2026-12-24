@@ -42,7 +42,8 @@ void pso::init() {
     check_parameter(Np >= 1, "Np", "at least 1", static_cast<double>(Np));
     check_parameter(c1 >= 0, "c1", "at least 0", c1);
     check_parameter(c2 >= 0, "c2", "at least 0", c2);
-    initialize(Np);
+    initialize();
+    initialize_evaluator(Np);
     pop.init(Np, get_D(), get_chunk(), get_num_threads());
     best_particle.init(Np, get_D(), get_chunk(), get_num_threads());
     velocity = std::vector(Np, std::vector<double>(get_D()));

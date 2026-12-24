@@ -65,7 +65,7 @@ void algorithm::check_parameter(const bool valid, const std::string &name,
     throw std::invalid_argument(msg.str());
 }
 
-void algorithm::initialize(size_t MAX_Np) {
+void algorithm::initialize() {
     if (!sampling_fit_.empty() && core::algorithm::sampling())
         throw std::invalid_argument("Options samplingFit and samplingNFEs cannot be combined");
     for (size_t i = 1; i < sampling_fit_.size(); i++)
@@ -87,12 +87,18 @@ void algorithm::initialize(size_t MAX_Np) {
     if (is_mpi() && get_num_nodes() > 1)
         mpi_.reset(mpi_sync, get_D(), get_num_nodes(), get_node_rank());
 #endif
+}
+
+void algorithm::initialize_evaluator(const size_t max_Np) {
+    auto *problem_ptr = dynamic_cast<problem *>(get_problem());
+    if (!problem_ptr)
+        throw std::runtime_error("Problem pointer is not of expected type rpsobc::problem");
     const std::string eval = problem_ptr->get_evaluator();
     if (eval == "cpu")
-        evaluator = std::make_unique<evaluator::cpu>(*problem_ptr, get_num_threads(), MAX_Np);
+        evaluator = std::make_unique<evaluator::cpu>(*problem_ptr, get_num_threads(), max_Np);
 #ifdef SSCE_CUDA_VERSION
     if (eval == "cuda")
-        evaluator = std::make_unique<evaluator::cuda>(*problem_ptr, get_num_threads(), MAX_Np,
+        evaluator = std::make_unique<evaluator::cuda>(*problem_ptr, get_num_threads(), max_Np,
                                                       problem_ptr->get_gpus());
 #endif
     if (!evaluator)

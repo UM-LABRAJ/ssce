@@ -75,19 +75,22 @@ For `std::vector`, this is achieved by calling `reserve` to allocate memory for 
 size and then calling `resize` to adjust the active size without triggering reallocation. The active
 size must be less than or equal to the reserved capacity. This ensures memory stability and prevents
 performance penalties or pointer invalidation. The `ssce::core::rpsobc::algorithm::initialize`
-method must be called to set up the problem configuration and prepare for execution. Its `Np`
-parameter is used to determine the maximum population size for memory allocation. The `init` method
+method must be called first to initialize the problem. Some problems set their dimensionality at
+this point, so `get_D()` must not be used before this call. The `initialize_evaluator` method must
+be called next to create the evaluator. Its parameter is the maximum population size, which can
+depend on `get_D()` and is used to determine the chunk size. The `init` method
 of each population is then called to set up internal data structures and prepare for execution. The
 parameters passed to the population's `init` method include the maximum population size, problem
 dimensionality, chunk size for parallel processing, and the number of threads. The number of threads
 and chunk size determine how the population is divided among threads for parallel processing. These
 can be configured based on the problem and available hardware to optimize performance. The final
-values are determined in `ssce::core::rpsobc::algorithm::initialize`; therefore, it is important to
+values are determined in `ssce::core::rpsobc::algorithm::initialize_evaluator`; therefore, it is important to
 call this method before initializing the populations.
 
 ```c++
 void de::init() {
-    initialize(Np);
+    initialize();
+    initialize_evaluator(Np);
     pop.init(Np, get_D(), get_chunk(), get_num_threads());
     trial.init(Np, get_D(), get_chunk(), get_num_threads());
 }

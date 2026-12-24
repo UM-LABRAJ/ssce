@@ -90,9 +90,18 @@ class algorithm : public core::algorithm {
     }
 
     /**
-     * @brief Initialize algorithm-specific state. Called once before the run.
+     * @brief Initialize the problem and the algorithm-specific state. Called once before the run.
+     * The dimension of the problem (get_D()) is valid only after this call, because some problems
+     * set it during their initialization.
      */
-    void initialize(size_t MAX_Np);
+    void initialize();
+
+    /**
+     * @brief Create the evaluator and set the final number of threads and the chunk size. It must be
+     * called after initialize() and before the populations are initialized.
+     * @param max_Np Maximum population size during the run.
+     */
+    void initialize_evaluator(size_t max_Np);
 
     /**
      * @brief Throw std::invalid_argument if a control parameter is outside its valid range.
