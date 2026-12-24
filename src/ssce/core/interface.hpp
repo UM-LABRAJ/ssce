@@ -386,12 +386,13 @@ class interface {
     /**
      * @brief Parse a comma-separated list of values into a vector.
      *
-     * Tokens are split on the ',' character and each token is parsed using
-     * operator>> into the vector element type T.
+     * Tokens are split on the ',' character. JSON array syntax is also accepted. Each element is
+     * parsed in the same way as a scalar value of type T.
      *
      * @tparam T Element type of the vector.
      * @param s Comma-separated input string.
      * @param v Vector to populate (cleared before use).
+     * @throws std::invalid_argument if any element is not a valid value of type T.
      */
     template <typename T> static void from_string(const std::string &s, std::vector<T> &v) {
         v.clear();
@@ -408,8 +409,9 @@ class interface {
             if (j.is_discarded() || !j.is_array())
                 throw std::invalid_argument("Invalid vector value: " + s);
             for (const auto &item : j) {
-                reject_negative<T>(item.dump());
-                v.push_back(item.get<T>());
+                T parsed{};
+                from_string(item.is_string() ? item.get<std::string>() : item.dump(), parsed);
+                v.push_back(parsed);
             }
             return;
         }
@@ -423,13 +425,8 @@ class interface {
                 continue;
             const size_t token_last = token.find_last_not_of(" \t\n\r");
             const std::string cleaned = token.substr(token_first, token_last - token_first + 1);
-            reject_negative<T>(cleaned);
-            std::istringstream tokenStream(token);
             T parsed{};
-            tokenStream.str(cleaned);
-            tokenStream.clear();
-            if (!(tokenStream >> parsed))
-                throw std::invalid_argument("Invalid vector value: " + s);
+            from_string(cleaned, parsed);
             v.push_back(parsed);
         }
     }
