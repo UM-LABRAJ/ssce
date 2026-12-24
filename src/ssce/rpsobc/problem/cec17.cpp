@@ -98,6 +98,9 @@ void cec17::load_shuffle() {
 }
 
 void cec17::init() {
+    // Checked first, because the names of the data files contain the function number.
+    if (fun < 1 || fun > 30)
+        throw std::runtime_error("CEC'17 function number: " + std::to_string(fun));
     if (get_D() != 10 && get_D() != 30 && get_D() != 50 && get_D() != 100)
         throw std::runtime_error("CEC'17 test functions are only defined for D=10, 30, 50, 100.");
     set_min(std::vector<double>(get_D(), -100));
