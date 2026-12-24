@@ -88,6 +88,14 @@ class ljc final : public core::rpsobc::problem {
      */
     void cuda_evaluate(const double *d_x, double *d_f, size_t n,
                        cudaStream_t stream) const override;
+
+    /**
+     * @brief Select the CUDA device and check that its shared memory is sufficient for the number
+     * of atoms.
+     * @param device_id CUDA device id.
+     * @throws std::invalid_argument if the cluster is too large for the selected GPU mode.
+     */
+    void cuda_init(size_t device_id) override;
 #endif
 
     /**
@@ -100,6 +108,13 @@ class ljc final : public core::rpsobc::problem {
     size_t N_;                                                   ///< number of atoms in the cluster
     static const std::vector<std::vector<double>> bk_optima;     ///< known optimal configurations
     const static std::vector<std::pair<size_t, double>> targets; ///< known target fitness values
+
+#ifdef SSCE_CUDA_VERSION
+    /**
+     * @brief Get the number of threads per block in the modes warp and block.
+     */
+    [[nodiscard]] size_t cuda_block_threads() const;
+#endif
 
     void init() override; ///< Initialize problem before the run
     void add_info();      ///< Add static info entries for description and type

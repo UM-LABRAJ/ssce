@@ -177,6 +177,8 @@ void cuda::async_evaluate(population &pop, const size_t from, const size_t to, c
         prob_.cuda_evaluate(d_in, d_out, n, stream);
         CUDA_CHECK(
             cudaMemcpyAsync(h_out, d_out, n * sizeof(double), cudaMemcpyDeviceToHost, stream));
+        // Kernel launches do not return errors, e.g., when a kernel needs too much shared memory.
+        CUDA_CHECK(cudaGetLastError());
         CUDA_CHECK(cudaStreamEndCapture(stream, &graph->graph));
         CUDA_CHECK(cudaGraphInstantiate(&graph->exec, graph->graph, nullptr, nullptr, 0));
     }

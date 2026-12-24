@@ -117,6 +117,33 @@ namespace ssce::rpsobc::problem {
         }
     }
 
+    size_t ljc::cuda_block_threads() const {
+        if (get_gpu_mode() == gpu_mode_t::warp) return 32;
+        return std::min(static_cast<size_t>(1024), gpu_threads(get_D()));
+    }
+
+    void ljc::cuda_init(const size_t device_id) {
+        problem::cuda_init(device_id);
+        // In the mode thread, the coordinates are not copied to shared memory.
+        if (get_gpu_mode() == gpu_mode_t::thread) return;
+        int shared_limit = 0;
+        cuda_assert(cudaDeviceGetAttribute(&shared_limit, cudaDevAttrMaxSharedMemoryPerBlock,
+                                           static_cast<int>(device_id)));
+        // One value per thread for the energy and three coordinates per atom, see evaluate_block.
+        const auto max_atoms = [shared_limit](const size_t threads) {
+            const size_t max_values = static_cast<size_t>(shared_limit) / sizeof(double);
+            return max_values > threads ? (max_values - threads) / 3 : 0;
+        };
+        const size_t max_N = max_atoms(cuda_block_threads());
+        if (N_ > max_N)
+            throw std::invalid_argument(
+                "LJC with cudaMode " + gpu_mode_to_string(get_gpu_mode()) + " supports at most " +
+                std::to_string(max_N) + " atoms on CUDA device " + std::to_string(device_id) + " (" +
+                std::to_string(shared_limit) + " bytes of shared memory per block), got N = " +
+                std::to_string(N_) + "; use " +
+                (N_ <= max_atoms(32) ? "cudaMode warp or thread" : "cudaMode thread"));
+    }
+
     void ljc::cuda_evaluate(const double* d_x, double* d_f, const size_t n,  cudaStream_t stream) const {
         if (n == 0) return;
         switch (get_gpu_mode()) {
@@ -126,14 +153,9 @@ namespace ssce::rpsobc::problem {
                 cuda_ljc::evaluate_thread<<<blocks, threads, 0, stream>>>(d_x, d_f, n, get_D());
                 break;
             }
-            case gpu_mode_t::warp: {
-                constexpr size_t threads = 32;
-                const size_t shared = sizeof(double) * (threads + get_D() + 6);
-                cuda_ljc::evaluate_block<<<n, threads, shared, stream>>>(d_x, d_f, get_D());
-                break;
-            }
+            case gpu_mode_t::warp:
             case gpu_mode_t::block: {
-                const size_t threads = std::min(static_cast<size_t>(1024), gpu_threads(get_D()));
+                const size_t threads = cuda_block_threads();
                 const size_t shared = sizeof(double) * (threads + get_D() + 6);
                 cuda_ljc::evaluate_block<<<n, threads, shared, stream>>>(d_x, d_f, get_D());
                 break;

@@ -62,6 +62,11 @@ depending on the specific hardware, problem, and algorithm being used. It is rec
 experiment with different numbers of threads, modes, and chunk sizes to find the best performance
 for your specific use case.
 
+> **Note:** In the modes `block` and `warp`, the problem `LJC` stores the coordinates of all atoms in
+> shared memory, which limits the size of the cluster. On GPUs with 48 KB of shared memory per block,
+> the limit is 1706 atoms with `block` and 2037 atoms with `warp`. A larger cluster is rejected with an
+> error. The mode `thread` does not have this limit.
+
 With the same runtime budget, CUDA evaluation can also provide better solution quality, as indicated
 by the best fitness (`bfitness`) value obtained from the runs:
 
