@@ -20,6 +20,7 @@
 #include "controller.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -81,6 +82,7 @@ bool controller::mpi_take_run_index(size_t &run_idx) {
 void controller::mpi_dispatch_loop() {
     try {
         constexpr size_t max_chunk = 16;
+        constexpr std::chrono::milliseconds progress_period{10};
 
         while (true) {
             // Fetch only as many indices as there are idle workers without a queued index, so
@@ -88,9 +90,24 @@ void controller::mpi_dispatch_loop() {
             size_t chunk_size = 1;
             {
                 std::unique_lock<std::mutex> lock(mpi_dispatch_mutex);
-                mpi_refill_cv.wait(lock, [&] {
+                const auto ready = [&] {
                     return mpi_idle_workers > mpi_run_queue.size() || mpi_workers_done;
-                });
+                };
+                if (node_rank == 0) {
+                    // The shared counter is on this node. Without hardware RMA support (e.g., over
+                    // TCP), requests of other nodes are served only within MPI calls, so MPI must
+                    // be called regularly while the workers are busy.
+                    while (!mpi_refill_cv.wait_for(lock, progress_period, ready)) {
+                        lock.unlock();
+                        int flag = 0;
+                        mpi_check(MPI_Iprobe(MPI_ANY_SOURCE, MPI_ANY_TAG, MPI_COMM_WORLD, &flag,
+                                             MPI_STATUS_IGNORE),
+                                  "MPI_Iprobe");
+                        lock.lock();
+                    }
+                } else {
+                    mpi_refill_cv.wait(lock, ready);
+                }
                 if (mpi_workers_done)
                     break;
                 chunk_size = std::min(mpi_idle_workers - mpi_run_queue.size(), max_chunk);
