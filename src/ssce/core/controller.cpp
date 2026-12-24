@@ -193,6 +193,32 @@ void controller::init_mpi() {
 }
 #endif
 
+void controller::check_launcher() const {
+#ifdef USE_MPI
+    if (num_nodes > 1)
+        return;
+#endif
+    const auto env_value = [](const char *name) {
+        const char *value = std::getenv(name);
+        return value == nullptr ? 0L : std::strtol(value, nullptr, 10);
+    };
+    // Number of processes set by Open MPI and by MPICH-based launchers. Launchers based only on PMIx
+    // provide the rank, so there the processes other than the first one are detected.
+    if (env_value("OMPI_COMM_WORLD_SIZE") <= 1 && env_value("PMI_SIZE") <= 1 &&
+        env_value("PMIX_RANK") <= 0)
+        return;
+    const std::string message =
+        "The program was launched as several processes, which would overwrite each other's files; ";
+#ifdef USE_MPI
+    if (num_nodes == 1)
+        throw std::runtime_error(message + "MPI sees only one process, so use the launcher of the "
+                                           "MPI library with which the program was built");
+    throw std::invalid_argument(message + "use --mpi run or --mpi alg, or launch one process");
+#else
+    throw std::invalid_argument(message + "this build does not support MPI, so launch one process");
+#endif
+}
+
 std::string controller::get_file_label() const {
 #ifdef USE_MPI
     if (num_nodes > 0)
@@ -735,6 +761,7 @@ int controller::run() {
                                 parse_result.count("info") || parse_result.count("version");
         if (print_only && num_runs == 0 && !benchmark && !test)
             return 0;
+        check_launcher();
         // Only one of the modes would be performed and the others would be silently ignored.
         if ((num_runs > 0) + benchmark + test > 1)
             throw std::invalid_argument("Options --runs, --benchmark and --test cannot be combined");

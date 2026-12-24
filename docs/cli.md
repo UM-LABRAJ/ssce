@@ -283,6 +283,9 @@ distributed solution replaces the most similar solution in the population accord
 distance. This allows you to efficiently utilize multiple nodes and further speed up the
 optimization process.
 
+When several processes are launched, `--mpi alg` or `--mpi run` is required. Without it, the processes
+would overwrite each other's files, so the program reports an error.
+
 It is also possible to distribute runs. For example, to perform 10 runs of the jDE algorithm on the
 LJC problem using 4 nodes in distributed mode, you can run:
 

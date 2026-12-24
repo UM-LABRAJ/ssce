@@ -289,6 +289,13 @@ class controller : public interface {
     static void abort_mpi();
 
     /**
+     * @brief Check that the program was not launched as several independent processes (e.g., with
+     * mpirun, but without --mpi), because they would write to the same files.
+     * @throws std::exception if several processes that do not cooperate are detected.
+     */
+    void check_launcher() const;
+
+    /**
      * @brief Get the label used for output files. In MPI mode, it starts with the node rank, so
      * each node writes its own files.
      */
