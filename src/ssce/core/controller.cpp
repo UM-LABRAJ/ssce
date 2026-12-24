@@ -718,6 +718,9 @@ int controller::run() {
                                 parse_result.count("info") || parse_result.count("version");
         if (print_only && num_runs == 0 && !benchmark && !test)
             return 0;
+        // Only one of the modes would be performed and the others would be silently ignored.
+        if ((num_runs > 0) + benchmark + test > 1)
+            throw std::invalid_argument("Options --runs, --benchmark and --test cannot be combined");
         if (alg != nullptr && prob != nullptr)
             write_config();
         do_runs();

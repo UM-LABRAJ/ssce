@@ -302,8 +302,9 @@ and complete the optimization process faster when performing a large number of r
 ## Benchmarking and Testing
 
 The environment also provides options for benchmarking and testing. You can enable benchmarking with
-the `-b` or `--benchmark` option, and you can enable testing with the `-t` or `--test` option. For
-example, to run the jDE algorithm on the CEC13LSGO benchmark, you can run:
+the `-b` or `--benchmark` option, and you can enable testing with the `-t` or `--test` option. The
+options `--runs`, `--benchmark`, and `--test` cannot be combined. For example, to run the jDE
+algorithm on the CEC13LSGO benchmark, you can run:
 
 ```bash
 $ ./ssce -b -a jDE -p CEC13LSGO --threads 12
