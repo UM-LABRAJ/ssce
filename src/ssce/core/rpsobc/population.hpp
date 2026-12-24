@@ -136,9 +136,10 @@ class population {
     /**
      * @brief Get the chunks for parallel operations.
      * @return  Vector of chunks, where each chunk is a pair of start and end indices (start
-     * inclusive, end exclusive) for a subset of individuals.
+     * inclusive, end exclusive) for a subset of individuals. The reference is valid until the size
+     * of the population changes.
      */
-    [[nodiscard]] std::vector<chunk_t> get_chunks(const size_t tid) const noexcept {
+    [[nodiscard]] const std::vector<chunk_t> &get_chunks(const size_t tid) const noexcept {
         return chunks[tid];
     }
 
