@@ -25,6 +25,7 @@
 
 #include "cec19.hpp"
 #include "data_dir.hpp"
+#include "data_file.hpp"
 #include "ssce/core/rpsobc/algorithm.hpp"
 
 #include "ssce/core/rpsobc/evaluator/cpu.hpp"
@@ -62,31 +63,19 @@ double cec19::cpu_evaluate(const double x[]) const {
 
 void cec19::load_matrix() {
     if (fun > 3 && fun <= 10) {
-        const std::string name =
-            dir + "/cec19/M_" + std::to_string(fun) + "_D" + std::to_string(get_D()) + ".txt";
-        std::ifstream file(name);
-        if (!file.is_open())
-            throw std::runtime_error("Cannot open input file: " + name);
-        rotate_m = std::vector(1, std::vector(get_D(), std::vector<double>(get_D())));
-        for (size_t i = 0; i < get_D(); i++) {
-            for (size_t j = 0; j < get_D(); j++) {
-                file >> rotate_m[0][i][j];
-            }
-        }
-        file.close();
+        const size_t D = get_D();
+        data_file file(dir + "/cec19/M_" + std::to_string(fun) + "_D" + std::to_string(D) +
+                       ".txt");
+        rotate_m = std::vector(1, std::vector(D, std::vector<double>(D)));
+        file.read(rotate_m[0]);
     }
 }
 
 void cec19::load_shift() {
     if (fun > 3 && fun <= 10) {
-        const std::string name = dir + "/cec19/shift_data_" + std::to_string(fun) + ".txt";
-        std::ifstream file(name);
-        if (!file.is_open())
-            throw std::runtime_error("Cannot open input file: " + name);
+        data_file file(dir + "/cec19/shift_data_" + std::to_string(fun) + ".txt");
         oshift = std::vector(1, std::vector<double>(get_D()));
-        for (size_t i = 0; i < get_D(); i++)
-            file >> oshift[0][i];
-        file.close();
+        file.read(oshift[0]);
     }
 }
 
@@ -422,21 +411,9 @@ template <size_t cf, bool fs, bool fr> double cec19::ackley(const double x[]) co
 bool cec19::test() const {
     bool passed = true;
     constexpr size_t num_fun = 10, Np = 5;
-    const std::string name = dir + "/cec19/test.txt";
-    std::ifstream file(name);
-    if (!file.is_open())
-        throw std::runtime_error("Cannot open input file: " + name);
-    std::vector<std::vector<double>> t_fv;
-    for (size_t f = 0; f < num_fun; f++) {
-        std::vector<double> sol;
-        double value;
-        for (size_t v = 0; v < Np; v++) {
-            file >> value;
-            sol.push_back(value);
-        }
-        t_fv.push_back(sol);
-    }
-    file.close();
+    data_file file(dir + "/cec19/test.txt");
+    std::vector t_fv(num_fun, std::vector<double>(Np));
+    file.read(t_fv);
     const auto prob = clone();
     for (size_t f = 1; f <= num_fun; f++) {
         constexpr size_t num_threads = 1, tid = 0;

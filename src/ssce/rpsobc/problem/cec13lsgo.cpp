@@ -27,11 +27,11 @@
 
 #include "cec13lsgo.hpp"
 #include "data_dir.hpp"
+#include "data_file.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <iostream>
 #include <numbers>
-#include <sstream>
 
 #include "ssce/core/rpsobc/evaluator/cpu.hpp"
 #include "ssce/core/rpsobc/evaluator/cuda.hpp"
@@ -67,33 +67,17 @@ void cec13lsgo::register_options(cxxopts::Options &options) {
 
 void cec13lsgo::load_optimum() {
     optimum.resize(get_D());
-    std::string filename = dir + "/cec13lsgo/F" + std::to_string(fun) + "-xopt.txt";
-    if (std::ifstream file(filename); file.is_open()) {
-        size_t c = 0;
-        std::string line;
-        std::string value;
-        std::stringstream iss;
-        while (std::getline(file, line)) {
-            iss << line;
-            while (std::getline(iss, value, ',') && c < get_D())
-                optimum[c++] = std::stod(value);
-            iss.clear();
-        }
-        file.close();
-    } else
-        throw std::runtime_error("Cannot open file: " + filename);
+    data_file file(dir + "/cec13lsgo/F" + std::to_string(fun) + "-xopt.txt");
+    file.read(optimum); // F14 has more values, which are read in load_ovector_vec().
 }
 
 void cec13lsgo::load_permutation() {
     permutation.resize(get_D());
-    const std::string filename = dir + "/cec13lsgo/F" + std::to_string(fun) + "-p.txt";
-    if (std::ifstream file(filename); file.is_open()) {
-        int c = 0;
-        std::string value;
-        while (std::getline(file, value, ','))
-            permutation[c++] = std::stoi(value) - 1;
-    } else
-        throw std::runtime_error("Cannot open file: " + filename);
+    data_file file(dir + "/cec13lsgo/F" + std::to_string(fun) + "-p.txt");
+    file.read_permutation(permutation);
+    file.expect_end();
+    for (int &p : permutation)
+        p--;
 }
 
 void cec13lsgo::load_R(const std::vector<size_t> &v) {
@@ -120,79 +104,38 @@ void cec13lsgo::load_R(const std::vector<size_t> &v) {
                                      std::to_string(dim));
         }
         }
-        std::string filename =
-            dir + "/cec13lsgo/F" + std::to_string(fun) + "-R" + std::to_string(dim) + ".txt";
-        if (std::ifstream file(filename); file.is_open()) {
-            size_t i = 0;
-            std::string line;
-            std::string value;
-            std::stringstream iss;
-            while (std::getline(file, line)) {
-                size_t j = 0;
-                iss << line;
-                while (std::getline(iss, value, ',')) {
-                    (*p)[i][j] = std::stod(value);
-                    j++;
-                }
-                iss.clear();
-                i++;
-            }
-            file.close();
-        } else
-            throw std::runtime_error("Cannot open file: " + filename);
+        data_file file(dir + "/cec13lsgo/F" + std::to_string(fun) + "-R" + std::to_string(dim) +
+                       ".txt");
+        file.read(*p);
+        file.expect_end();
     }
 }
 
 void cec13lsgo::load_S() {
     s.resize(s_size);
-    const std::string filename = dir + "/cec13lsgo/F" + std::to_string(fun) + "-s.txt";
-    if (std::ifstream file(filename); file.is_open()) {
-        std::string value;
-        int c = 0;
-        while (std::getline(file, value))
-            s[c++] = std::stoi(value);
-    } else
-        throw std::runtime_error("Cannot open file: " + filename);
+    data_file file(dir + "/cec13lsgo/F" + std::to_string(fun) + "-s.txt");
+    file.read(s);
+    file.expect_end();
+    for (const int size : s)
+        if (size != 25 && size != 50 && size != 100)
+            file.fail("invalid subcomponent size " + std::to_string(size));
 }
 
 void cec13lsgo::load_W() {
     w.resize(s_size);
-    const std::string filename = dir + "/cec13lsgo/F" + std::to_string(fun) + "-w.txt";
-    if (std::ifstream file(filename); file.is_open()) {
-        std::string value;
-        int c = 0;
-        while (std::getline(file, value))
-            w[c++] = stod(value);
-    } else
-        throw std::runtime_error("Cannot open file: " + filename);
+    data_file file(dir + "/cec13lsgo/F" + std::to_string(fun) + "-w.txt");
+    file.read(w);
+    file.expect_end();
 }
 
 void cec13lsgo::load_ovector_vec() {
     ovector_vec = std::vector<std::vector<double>>(s_size);
-    std::string filename = dir + "/cec13lsgo/F" + std::to_string(fun) + "-xopt.txt";
-    if (std::ifstream file(filename); file.is_open()) {
-        std::string line;
-        std::string value;
-        int up = 0;
-        int i = -1;
-        int c = 0;
-        std::stringstream iss;
-        while (std::getline(file, line)) {
-            if (c == up) {
-                i++;
-                ovector_vec[i] = std::vector<double>(s[i]);
-                up += s[i];
-            }
-            iss << line;
-            while (std::getline(iss, value, ',')) {
-                ovector_vec[i][c - (up - s[i])] = std::stod(value);
-                c++;
-            }
-            iss.clear();
-        }
-        file.close();
-    } else
-        throw std::runtime_error("Cannot open file: " + filename);
+    data_file file(dir + "/cec13lsgo/F" + std::to_string(fun) + "-xopt.txt");
+    for (size_t i = 0; i < ovector_vec.size(); i++) {
+        ovector_vec[i].resize(s[i]);
+        file.read(ovector_vec[i]);
+    }
+    file.expect_end();
 }
 
 void cec13lsgo::init() {
@@ -749,21 +692,9 @@ double cec13lsgo::f15(const double x[]) const {
 bool cec13lsgo::test() const {
     bool passed = true;
     constexpr size_t num_fun = 15, Np = 6;
-    const std::string name = dir + "/cec13lsgo/test.txt";
-    std::ifstream file(name);
-    if (!file.is_open())
-        throw std::runtime_error("Cannot open input file: " + name);
-    std::vector<std::vector<double>> t_fv;
-    for (size_t f = 0; f < num_fun; f++) {
-        std::vector<double> sol;
-        double value;
-        for (size_t v = 0; v < Np; v++) {
-            file >> value;
-            sol.push_back(value);
-        }
-        t_fv.push_back(sol);
-    }
-    file.close();
+    data_file file(dir + "/cec13lsgo/test.txt");
+    std::vector t_fv(num_fun, std::vector<double>(Np));
+    file.read(t_fv);
     const auto prob = clone();
     for (size_t f = 1; f <= num_fun; f++) {
         constexpr size_t num_threads = 1, tid = 0;

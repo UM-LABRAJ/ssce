@@ -25,7 +25,7 @@
 
 #include "cec17.hpp"
 #include "data_dir.hpp"
-#include <fstream>
+#include "data_file.hpp"
 
 #include "ssce/core/rpsobc/algorithm.hpp"
 #include "ssce/core/rpsobc/evaluator/cpu.hpp"
@@ -69,77 +69,32 @@ double cec17::cpu_evaluate(const double x[]) const {
 
 void cec17::load_matrix() {
     const size_t D = get_D();
-    const std::string name =
-        dir + "/cec17/M_" + std::to_string(fun) + "_D" + std::to_string(D) + ".txt";
-    std::ifstream file(name);
-    if (!file.is_open())
-        throw std::runtime_error("Cannot open input file: " + name);
-    if (fun <= 20) {
-        rotate_m = std::vector(1, std::vector(D, std::vector<double>(D)));
-        for (size_t i = 0; i < D; i++) {
-            for (size_t j = 0; j < D; j++) {
-                file >> rotate_m[0][i][j];
-            }
-        }
-    } else {
-        constexpr size_t cf_num = 10;
-        rotate_m = std::vector(cf_num, std::vector(D, std::vector<double>(D)));
-        for (size_t i = 0; i < cf_num; i++) {
-            for (size_t j = 0; j < get_D(); j++) {
-                for (size_t k = 0; k < get_D(); k++)
-                    file >> rotate_m[i][j][k];
-            }
-        }
-    }
-    file.close();
+    const size_t cf_num = fun <= 20 ? 1 : 10;
+    data_file file(dir + "/cec17/M_" + std::to_string(fun) + "_D" + std::to_string(D) + ".txt");
+    rotate_m = std::vector(cf_num, std::vector(D, std::vector<double>(D)));
+    for (auto &matrix : rotate_m)
+        file.read(matrix);
 }
 
 void cec17::load_shift() {
-    const size_t D = get_D();
-    const std::string name = dir + "/cec17/shift_data_" + std::to_string(fun) + ".txt";
-    std::ifstream file(name);
-    if (!file.is_open())
-        throw std::runtime_error("Cannot open input file: " + name);
-    if (fun <= 20) {
-        oshift = std::vector(1, std::vector<double>(D));
-        for (size_t i = 0; i < D; i++)
-            file >> oshift[0][i];
-    } else {
-        constexpr size_t cf_num = 10;
-        oshift = std::vector(cf_num, std::vector<double>(D));
-        for (size_t i = 0; i < cf_num; i++) {
-            for (size_t j = 0; j < D; j++)
-                file >> oshift[i][j];
-            file.ignore(10000, '\n');
-        }
-    }
-    file.close();
+    const size_t cf_num = fun <= 20 ? 1 : 10;
+    data_file file(dir + "/cec17/shift_data_" + std::to_string(fun) + ".txt");
+    oshift = std::vector(cf_num, std::vector<double>(get_D()));
+    for (auto &shift : oshift)
+        file.read_line(shift); // Lines contain values for the largest dimension.
 }
 
 void cec17::load_shuffle() {
+    const bool hybrid = fun >= 11 && fun <= 20;
+    if (!hybrid && fun != 29 && fun != 30)
+        return;
     const size_t D = get_D();
-    const std::string name =
-        dir + "/cec17/shuffle_data_" + std::to_string(fun) + "_D" + std::to_string(D) + ".txt";
-    if (fun >= 11 && fun <= 20) {
-        std::ifstream file(name);
-        if (!file.is_open())
-            throw std::runtime_error("Cannot open input file: " + name);
-        shuffle_v = std::vector(1, std::vector<size_t>(D));
-        for (size_t i = 0; i < D; i++)
-            file >> shuffle_v[0][i];
-        file.close();
-    } else if (fun == 29 || fun == 30) {
-        std::ifstream file(name);
-        if (!file.is_open())
-            throw std::runtime_error("Cannot open input file: " + name);
-        constexpr size_t cf_num = 10;
-        shuffle_v = std::vector(cf_num, std::vector<size_t>(D));
-        for (size_t i = 0; i < cf_num; i++) {
-            for (size_t j = 0; j < D; j++)
-                file >> shuffle_v[i][j];
-        }
-        file.close();
-    }
+    const size_t cf_num = hybrid ? 1 : 10;
+    data_file file(dir + "/cec17/shuffle_data_" + std::to_string(fun) + "_D" + std::to_string(D) +
+                   ".txt");
+    shuffle_v = std::vector(cf_num, std::vector<size_t>(D));
+    for (auto &shuffle : shuffle_v)
+        file.read_permutation(shuffle);
 }
 
 void cec17::init() {
@@ -1155,25 +1110,10 @@ bool cec17::test() const {
     bool passed = true;
     constexpr size_t num_fun = 30, Np = 11;
     const std::vector vec_D = {10, 30, 50, 100};
-    const std::string name = dir + "/cec17/test.txt";
-    std::ifstream file(name);
-    if (!file.is_open())
-        throw std::runtime_error("Cannot open input file: " + name);
-    std::vector<std::vector<std::vector<double>>> t_fv;
-    for (size_t f = 0; f < num_fun; f++) {
-        std::vector<std::vector<double>> d_sol;
-        for (size_t d = 0; d < vec_D.size(); d++) {
-            std::vector<double> sol;
-            for (size_t v = 0; v < Np; v++) {
-                double value;
-                file >> value;
-                sol.push_back(value);
-            }
-            d_sol.push_back(sol);
-        }
-        t_fv.push_back(d_sol);
-    }
-    file.close();
+    data_file file(dir + "/cec17/test.txt");
+    std::vector t_fv(num_fun, std::vector(vec_D.size(), std::vector<double>(Np)));
+    for (auto &values : t_fv)
+        file.read(values);
     const auto prob = clone();
     for (size_t f = 1; f <= num_fun; f++) {
         for (size_t idx_D = 0; idx_D < vec_D.size(); idx_D++) {
