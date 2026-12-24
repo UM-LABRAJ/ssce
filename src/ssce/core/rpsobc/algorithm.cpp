@@ -223,12 +223,8 @@ void algorithm::mpi_tick(population &pop) {
     mpi_.tick(
         bfitness, best_sol, get_target_reached() && !sampling_pending(), should_stop(),
         [this, &pop](const std::vector<double> &sol, const double fitness) {
-            if (fitness < bfitness) {
+            if (fitness < bfitness)
                 best_solution(pop, pop.replace_most_similar(sol, fitness));
-                std::cout << "[MPI rank " << get_node_rank() << "] received fitness=" << fitness
-                          << " t=" << MPI_Wtime() << "\n"
-                          << std::flush;
-            }
         },
         [this](const bool stop) { set_mpi_stop(stop); });
 }
