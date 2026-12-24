@@ -227,3 +227,19 @@ add_test(NAME ssce_test COMMAND $<TARGET_FILE:ssce> -t)
 set_tests_properties(ssce_test PROPERTIES FAIL_REGULAR_EXPRESSION "FAILED|failed|> Error:")
 # Use the data copied to the build directory, so that the test also works before installation.
 set_tests_properties(ssce_test PROPERTIES ENVIRONMENT "SSCE_DATA_DIR=${CMAKE_BINARY_DIR}/share/ssce")
+
+# These runs have no limit, so they end only when the target is reached; otherwise, the test fails
+# with a timeout.
+set(TEST_RUN -a jDE -p Sphere -D 5 --bkt)
+add_test(NAME ssce_alg_threads COMMAND $<TARGET_FILE:ssce> -r 2 ${TEST_RUN} --algThreads 2 -l test_threads)
+set(RUN_TESTS ssce_alg_threads)
+if(MPI_CXX_FOUND AND MPIEXEC_EXECUTABLE)
+    set(MPI_LAUNCH ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2 ${MPIEXEC_PREFLAGS})
+    add_test(NAME ssce_mpi_run COMMAND ${MPI_LAUNCH} $<TARGET_FILE:ssce> ${MPIEXEC_POSTFLAGS}
+            -r 4 ${TEST_RUN} --mpi run -l test_mpi_run)
+    add_test(NAME ssce_mpi_alg COMMAND ${MPI_LAUNCH} $<TARGET_FILE:ssce> ${MPIEXEC_POSTFLAGS}
+            -r 2 ${TEST_RUN} --mpi alg --mpiSync 0 -l test_mpi_alg)
+    list(APPEND RUN_TESTS ssce_mpi_run ssce_mpi_alg)
+    set_tests_properties(ssce_mpi_run ssce_mpi_alg PROPERTIES PROCESSORS 2)
+endif()
+set_tests_properties(${RUN_TESTS} PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "failed,|> Error:")
