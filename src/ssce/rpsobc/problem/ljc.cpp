@@ -805,7 +805,10 @@ void ljc::init() {
     set_bkt_fitness(std::numeric_limits<double>::lowest());
     for (const auto &[fst, snd] : targets) {
         if (fst == N_) {
-            set_bkt_fitness(snd);
+            // Targets are rounded to 6 decimals and can be below the optimum by up to 5e-7, which
+            // is more than the default epsilon. Targets up to N = 9, used in the benchmark, are
+            // not below the optimum.
+            set_bkt_fitness(N_ < 10 ? snd : snd + 5e-7);
             break;
         }
     }
