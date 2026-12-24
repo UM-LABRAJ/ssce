@@ -161,15 +161,16 @@ class cuda final : public evaluator {
      * @brief Free the CUDA resources associated with a slot.
      * @param s Reference to the slot whose resources should be freed.
      */
-    static void free_slot(Slot &s);
+    static void free_slot(Slot &s) noexcept;
 
     /**
      *  @brief Free all CUDA resources associated with all slots for all thread IDs. This function
      * should be called during destruction to ensure that all CUDA resources are properly released.
      * This function synchronizes any active CUDA streams before freeing the resources to ensure
-     * that all operations have completed.
+     * that all operations have completed. Errors are ignored, so it can be called from the
+     * destructor.
      */
-    void free_slots();
+    void free_slots() noexcept;
 };
 } // namespace ssce::core::rpsobc::evaluator
 

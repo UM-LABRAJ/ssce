@@ -90,7 +90,7 @@ void cuda::add_slot(const size_t tid, const size_t ck) {
     slots_[tid].push_back(std::move(s));
 }
 
-void cuda::free_slot(Slot &s) {
+void cuda::free_slot(Slot &s) noexcept {
     if (s.graph != nullptr) {
         if (s.graph->exec) {
             cudaGraphExecDestroy(s.graph->exec);
@@ -130,9 +130,11 @@ void cuda::free_slot(Slot &s) {
     s.fit_dst = nullptr;
 }
 
-void cuda::free_slots() {
+void cuda::free_slots() noexcept {
     for (size_t tid = 0; tid < slots_.size(); tid++) {
-        select_device(tid);
+        // An exception thrown from the destructor would terminate the program, so select_device()
+        // must not be used here.
+        cudaSetDevice(static_cast<int>(devices_[tid % devices_.size()]));
         for (auto &s : slots_[tid]) {
             if (s.stream)
                 cudaStreamSynchronize(s.stream);
@@ -175,10 +177,10 @@ void cuda::async_evaluate(population &pop, const size_t from, const size_t to, c
         CUDA_CHECK(
             cudaMemcpyAsync(d_in, h_in, n * D_ * sizeof(double), cudaMemcpyHostToDevice, stream));
         prob_.cuda_evaluate(d_in, d_out, n, stream);
-        CUDA_CHECK(
-            cudaMemcpyAsync(h_out, d_out, n * sizeof(double), cudaMemcpyDeviceToHost, stream));
         // Kernel launches do not return errors, e.g., when a kernel needs too much shared memory.
         CUDA_CHECK(cudaGetLastError());
+        CUDA_CHECK(
+            cudaMemcpyAsync(h_out, d_out, n * sizeof(double), cudaMemcpyDeviceToHost, stream));
         CUDA_CHECK(cudaStreamEndCapture(stream, &graph->graph));
         CUDA_CHECK(cudaGraphInstantiate(&graph->exec, graph->graph, nullptr, nullptr, 0));
     }
