@@ -401,23 +401,23 @@ void controller::read_config() {
                 }
             }
         }
-        if (cfg.contains("problem")) {
-            if (const auto &problem_cfg = cfg["problem"]; problem_cfg.contains("info")) {
-                const auto &info_cfg = problem_cfg["info"];
-                prob_name = info_cfg.value("name", prob_name);
-                opt_type = info_cfg.value("type", opt_type);
-                prob = nullptr;
-                find_problem();
-                if (prob == nullptr)
-                    throw std::invalid_argument("Unknown problem: " + prob_name + " " + opt_type);
-                prob->register_options(cli_options);
-                if (problem_cfg.contains("options")) {
-                    const auto &options_cfg = problem_cfg["options"];
-                    for (auto it = options_cfg.begin(); it != options_cfg.end(); ++it) {
-                        const std::string &name = it.key();
-                        std::string value = config_value_to_option_string(it.value());
-                        prob->set_option(name, value);
-                    }
+    }
+    if (cfg.contains("problem")) {
+        if (const auto &problem_cfg = cfg["problem"]; problem_cfg.contains("info")) {
+            const auto &info_cfg = problem_cfg["info"];
+            prob_name = info_cfg.value("name", prob_name);
+            opt_type = info_cfg.value("type", opt_type);
+            prob = nullptr;
+            find_problem();
+            if (prob == nullptr)
+                throw std::invalid_argument("Unknown problem: " + prob_name + " " + opt_type);
+            prob->register_options(cli_options);
+            if (problem_cfg.contains("options")) {
+                const auto &options_cfg = problem_cfg["options"];
+                for (auto it = options_cfg.begin(); it != options_cfg.end(); ++it) {
+                    const std::string &name = it.key();
+                    std::string value = config_value_to_option_string(it.value());
+                    prob->set_option(name, value);
                 }
             }
         }
