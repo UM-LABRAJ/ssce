@@ -185,10 +185,10 @@ void algorithm::sync_eval(population &pop, const size_t tid) {
     if (tid == 0) {
         for (size_t i = 0; i < pop.size(); i++) {
             inc_nfes();
-            if (sample && is_sample_nfes())
-                write_log();
             if (pop.fit(i) < bfitness)
                 best_solution(pop, i);
+            if (sample && is_sample_nfes())
+                write_log();
             // Solutions beyond the limit are already evaluated, but must not be counted or used.
             if (get_nfes() >= get_nfes_lmt())
                 break;
