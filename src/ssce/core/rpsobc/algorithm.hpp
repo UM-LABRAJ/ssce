@@ -245,6 +245,13 @@ class algorithm : public core::algorithm {
         return sampling() && (sampling_nfes() || sample_idx < sampling_fit_.size());
     }
 
+    /**
+     * @brief Check that the initial solution, if provided, matches the problem dimension and lies
+     * within the bounds.
+     * @throws std::invalid_argument if the initial solution is not valid.
+     */
+    void check_init_solution() const;
+
     /** @brief Register algorithm-specific parameters for results, logs and info output. */
     void parameters();
 };

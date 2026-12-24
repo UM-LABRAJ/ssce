@@ -80,6 +80,7 @@ void algorithm::initialize() {
     tfitness += problem_ptr->get_epsilon();
     min = problem_ptr->get_min();
     max = problem_ptr->get_max();
+    check_init_solution();
     bfitness = std::numeric_limits<double>::max();
     best_sol.resize(get_D());
     sample_idx = 0;
@@ -87,6 +88,25 @@ void algorithm::initialize() {
     if (is_mpi() && get_num_nodes() > 1)
         mpi_.reset(mpi_sync, get_D(), get_num_nodes(), get_node_rank());
 #endif
+}
+
+void algorithm::check_init_solution() const {
+    if (init_sol.empty())
+        return;
+    std::ostringstream msg;
+    msg.precision(std::numeric_limits<double>::digits10);
+    if (init_sol.size() != get_D()) {
+        msg << "Initial solution has " << init_sol.size() << " values, but the problem dimension is "
+            << get_D() << ".";
+        throw std::invalid_argument(msg.str());
+    }
+    for (size_t j = 0; j < init_sol.size(); j++) {
+        if (init_sol[j] < min[j] || init_sol[j] > max[j]) {
+            msg << "Value " << j + 1 << " of the initial solution must be in the range [" << min[j]
+                << ", " << max[j] << "], got " << init_sol[j] << ".";
+            throw std::invalid_argument(msg.str());
+        }
+    }
 }
 
 void algorithm::initialize_evaluator(const size_t max_Np) {
@@ -140,8 +160,6 @@ void algorithm::best_solution(const population &pop, const size_t idx) {
 void algorithm::first_pop(population &pop, std::mt19937 &rng, const size_t tid) {
     const auto &chunks = pop.get_chunks(tid);
     if (!init_sol.empty()) {
-        if (init_sol.size() != get_D())
-            throw std::runtime_error("Initial solution size does not match problem dimensionality");
         for (const auto [start, end] : chunks) {
             for (size_t i = start; i < end; i++) {
                 if (i == 0) {

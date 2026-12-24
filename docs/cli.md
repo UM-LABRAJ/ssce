@@ -193,6 +193,10 @@ function evaluations and within the time limit of 60 seconds. You can adjust the
 needed to suit your specific optimization task. For example, you can increase the number of runs,
 change the algorithm or problem, or specify additional parameters for the algorithm and problem.
 
+The search can start from a known solution given with `--init`, for example `--init 0.5,-1,2`. The
+number of values must match the problem dimension and each value must be within the bounds of the
+problem; otherwise, the run is rejected with an error.
+
 ### Concurrent Runs
 
 The SSCE environment supports parallel execution of optimization runs. You can specify the number of
