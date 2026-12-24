@@ -45,6 +45,8 @@ Instead of every improvement, the log can contain only selected samples (both op
 - `--samplingNFEs 1000,2000,5000` writes the best solution at the given numbers of evaluations, even without an improvement.
 - `--samplingFit 100,10,1` writes one entry for each threshold when the best fitness falls below it. The values must be in decreasing order. If one improvement reaches several thresholds, the same entry is written for each of them, so the k-th entry always belongs to the k-th threshold.
 
+If a target fitness is set, a run with `--samplingFit` stops when the target and all thresholds are reached. A run with `--samplingNFEs` does not stop at the target, but continues until its limit (`--nfesLmt` or `--runtimeLmt`).
+
 A summary of all runs is stored in the `ssce_LJC_jDE_runs.json.gz` file. For example, the content of this file is as follows:
 
 ```json

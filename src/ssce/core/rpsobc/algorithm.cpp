@@ -112,7 +112,7 @@ void algorithm::finalize() {
 #ifdef USE_MPI
     if (is_mpi() && get_num_nodes() > 1) {
         if (!is_mpi_stop())
-            mpi_.wait_for_all(bfitness, best_sol, get_target_reached() && !sampling());
+            mpi_.wait_for_all(bfitness, best_sol, get_target_reached() && !sampling_pending());
         mpi_.finalize();
     }
 #endif
@@ -120,11 +120,8 @@ void algorithm::finalize() {
 
 void algorithm::best_solution(const population &pop, const size_t idx) {
     bfitness = pop.fit(idx);
-    if (bfitness <= tfitness) {
+    if (bfitness <= tfitness)
         set_target_reached(true);
-        if (!sampling())
-            set_stop(true);
-    }
     std::copy_n(pop.ind(idx), get_D(), best_sol.data());
     size_t num_logs = 1;
     if (!sampling_fit_.empty()) {
@@ -135,6 +132,8 @@ void algorithm::best_solution(const population &pop, const size_t idx) {
             num_logs++;
         }
     }
+    if (get_target_reached() && !sampling_pending())
+        set_stop(true);
     core::algorithm::best_solution(num_logs);
 }
 
@@ -204,7 +203,7 @@ void algorithm::sync_eval(population &pop, const size_t tid) {
 #ifdef USE_MPI
 void algorithm::mpi_tick(population &pop) {
     mpi_.tick(
-        bfitness, best_sol, get_target_reached() && !sampling(), should_stop(),
+        bfitness, best_sol, get_target_reached() && !sampling_pending(), should_stop(),
         [this, &pop](const std::vector<double> &sol, const double fitness) {
             if (fitness < bfitness) {
                 best_solution(pop, pop.replace_most_similar(sol, fitness));

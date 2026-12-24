@@ -236,6 +236,15 @@ class algorithm : public core::algorithm {
     void mpi_tick(population &pop);
 #endif
 
+    /**
+     * @brief Check whether sampling still requires the run to continue after the target is reached.
+     * Sampling by fitness ends with the last threshold, while sampling by NFEs lasts until the
+     * run reaches its limit.
+     */
+    bool sampling_pending() const {
+        return sampling() && (sampling_nfes() || sample_idx < sampling_fit_.size());
+    }
+
     /** @brief Register algorithm-specific parameters for results, logs and info output. */
     void parameters();
 };
