@@ -223,20 +223,20 @@ optimization.
 
 ```c++
 class sphere final : public ssce::core::rpsobc::problem {
-    void init() {
+    void init() override {
         core::problem::init();
         set_bkt_fitness(0);
         set_min(std::vector(get_D(), -100.0));
         set_max(std::vector(get_D(), 100.0));
     }
 
-    double sphere::cpu_evaluate(const double x[]) const {
+    double cpu_evaluate(const double x[]) const override {
         double sum = 0.0;
         for (size_t j = 0; j < get_D(); j++) sum += x[j] * x[j];
         return sum;
     }
 
-    void cuda_evaluate(const double* d_x, double* d_f, const size_t n, cudaStream_t stream) const {
+    void cuda_evaluate(const double* d_x, double* d_f, const size_t n, cudaStream_t stream) const override {
       ...
     }
 };

@@ -33,9 +33,9 @@ de::de(const de& d) : algorithm(d), Np(d.Np), F(d.F), Cr(d.Cr), strategy(d.strat
      add_info();
  }
 
-de::~de() override = default;
+de::~de() = default;
 
-std::unique_ptr<core::algorithm> de::clone() const override { return std::make_unique<de>(*this); }
+std::unique_ptr<core::algorithm> de::clone() const { return std::make_unique<de>(*this); }
 
 void de::add_info() {
     interface::add_info("Paper 1", std::string("R. Storn and K. Price, Differential evolution—A simple and ") +
@@ -195,9 +195,9 @@ rastrigin::rastrigin() : ssce::core::rpsobc::problem("Rastrigin", "Rastrigin fun
 
 rastrigin::rastrigin(const rastrigin &r) : problem(r) {}
 
-rastrigin::~rastrigin() override = default;
+rastrigin::~rastrigin() = default;
 
-std::unique_ptr<core::problem> rastrigin::clone() const override {
+std::unique_ptr<core::problem> rastrigin::clone() const {
     return std::make_unique<rastrigin>(*this);
 }
 ```
