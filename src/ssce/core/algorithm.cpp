@@ -146,8 +146,10 @@ void algorithm::finalize() {
     if (get_log_level() >= 1) {
         if (!sampling())
             write_log();
-        gzputs(gz_file, "\n]");
-        gzclose(gz_file);
+        const bool written = gzputs(gz_file, "\n]") > 0;
+        // Buffered data are written when the file is closed, so errors can occur only here.
+        if (gzclose(gz_file) != Z_OK || !written)
+            throw std::runtime_error("Failed to write log file: " + label_ + ".json.gz");
     }
     if (prob != nullptr)
         prob->finalize();

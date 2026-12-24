@@ -737,8 +737,13 @@ void controller::do_runs() {
     }
 #endif
 
-    gzputs(gz_file_runs, "\n]\n");
-    gzclose(gz_file_runs);
+    const bool written = gzputs(gz_file_runs, "\n]\n") > 0;
+    // Buffered data are written when the file is closed, so errors can occur only here. An exception
+    // would abort other MPI nodes, which may still be writing their results.
+    if (gzclose(gz_file_runs) != Z_OK || !written) {
+        std::cerr << "> Error: Failed to write output file: " << filename << std::endl;
+        error_occurred.store(true, std::memory_order_relaxed);
+    }
 }
 
 int controller::run() {
