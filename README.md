@@ -8,7 +8,6 @@
 
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
-![CI/CD](https://img.shields.io/badge/CI%2FCD-Pipeline-blue)
 ![C++](https://img.shields.io/badge/Language-C++-blue)
 ![CUDA](https://img.shields.io/badge/CUDA-NVIDIA-green)
 ![MPI](https://img.shields.io/badge/MPI-Message%20Passing%20Interface-green)

@@ -253,7 +253,7 @@ for analysis.
 void rastrigin::benchmark(std::shared_ptr<core::algorithm> alg,
     std::vector<run_t> &to_do) const {
     for (size_t d = 10; d <= 100; d += 10) {
-        for (size_t run = 0; run < 100; run++) {
+        for (size_t run = 1; run <= 100; run++) {
             auto a = alg->clone();
             auto p = this->clone();
             a->set_bkt();
@@ -270,7 +270,8 @@ void rastrigin::benchmark(std::shared_ptr<core::algorithm> alg,
 The `test` method is used to verify the correctness of the problem implementation. It creates a
 population of test solutions with known fitness values and evaluates them using both CPU and GPU (if
 available) implementations. The results are compared against the expected fitness values to ensure
-that the evaluation is correct. If any discrepancies are found, an error message is printed
+that the evaluation is correct. The `invalidate_fitness` method is called before each evaluation, so
+that an evaluator that does not write fitness values is detected. If any discrepancies are found, an error message is printed
 indicating which test case failed. The method returns `true` if all tests pass successfully, and
 `false` otherwise. This method is called during the testing phase which is triggered with CLI flag
 `-t` or `--test`.
@@ -294,6 +295,7 @@ bool rastrigin::test() const {
     core::rpsobc::population pop2(pop1);
 
     core::rpsobc::evaluator::cpu cpu(dynamic_cast<problem &>(*prob), num_threads, Np);
+    pop2.invalidate_fitness();
     cpu.async_evaluate(pop2, 0, pop2.size(), tid);
     cpu.wait_for_evaluation(tid);
 
@@ -309,6 +311,7 @@ bool rastrigin::test() const {
     mode = static_cast<gpu_mode_t>(static_cast<int>(mode) + 1)) {
         prob->set_gpu_mode(mode);
         core::rpsobc::evaluator::cuda cuda(dynamic_cast<problem &>(*prob), num_threads, Np, {0});
+        pop2.invalidate_fitness();
         cuda.async_evaluate(pop2, 0, pop2.size(), tid);
         cuda.wait_for_evaluation(tid);
         if (!pop1.app_equal(pop2)) {
