@@ -284,25 +284,17 @@ class interface {
      * @brief Check CUDA runtime calls and convert errors to exceptions.
      *
      * If the CUDA call returned an error code, this throws a runtime_error
-     * with the CUDA error string and source location. If `abort` is true this
-     * will call exit after reporting the error.
+     * with the CUDA error string and source location.
      *
      * @param code CUDA error code to check.
      * @param file Source file where the check is performed.
      * @param line Source line where the check is performed.
-     * @param abort If true exit the process after reporting the error.
+     * @throws std::runtime_error if the CUDA call failed.
      */
-    static void c_assert(const cudaError_t code, const char *file, const int line,
-                         const bool abort = true) {
-        if (code != cudaSuccess) {
-            const std::string msg = "CUDA assert: " + std::string(cudaGetErrorString(code)) + " " +
-                                    std::string(file) + " " + std::to_string(line);
-            if (abort) {
-                std::cerr << msg << std::endl;
-                std::abort();
-            }
-            throw std::runtime_error(msg);
-        }
+    static void c_assert(const cudaError_t code, const char *file, const int line) {
+        if (code != cudaSuccess)
+            throw std::runtime_error("CUDA error: " + std::string(cudaGetErrorString(code)) + " (" +
+                                     std::string(file) + ":" + std::to_string(line) + ")");
     }
 
 #define cuda_assert(ans)                                                                           \
