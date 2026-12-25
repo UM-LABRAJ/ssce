@@ -174,7 +174,7 @@ class cec17 : public core::rpsobc::problem {
 #ifdef SSCE_CUDA_VERSION
     void cuda_init(size_t device_id) override; ///< CUDA initialization function
     std::vector<double *> cuda_rotate;         ///< Device pointers for rotation matrices
-    std::vector<size_t *> cuda_shuffle;        ///< Device pointers for shuffle vectors
+    std::vector<uint *> cuda_shuffle;          ///< Device pointers for shuffle vectors
 #endif
     virtual void load_matrix();  ///< Load rotation matrices from file
     virtual void load_shift();   ///< Load shift vectors from file
