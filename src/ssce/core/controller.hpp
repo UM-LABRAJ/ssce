@@ -271,6 +271,17 @@ class controller : public interface {
     void read_config();
 
     /**
+     * @brief Set the options of the selected algorithm or problem from its section of cfg. Without
+     * the section, the default values are used.
+     * @param section Name of the section ("algorithm" or "problem").
+     * @param selected Name selected in the controller options.
+     * @param component Selected algorithm or problem, nullptr if none is selected.
+     * @throws std::invalid_argument if the name or the type in the section does not match.
+     */
+    void read_component_config(const std::string &section, const std::string &selected,
+                               interface *component);
+
+    /**
      * @brief Write current configuration to disk (used for reproducibility).
      */
     void write_config() const;

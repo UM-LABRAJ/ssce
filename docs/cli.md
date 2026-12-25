@@ -98,6 +98,19 @@ change a setting, edit the file. For MPI runs, set `mpi` in the `controller` opt
 $ mpirun -np 4 ./ssce -c config.json
 ```
 
+The algorithm and the problem are selected with `alg` and `prob` in the `controller` options. The
+sections `algorithm` and `problem` contain their options. The `name` in the `info` of each section
+must match the selected algorithm or problem; otherwise, the program reports an error. Options that
+are not given, or whole sections that are omitted, use the default values. For example, this file is
+sufficient for one run:
+
+```json
+{
+  "controller": { "options": { "alg": "DE", "prob": "Sphere", "runs": 1 } },
+  "algorithm": { "info": { "name": "DE" }, "options": { "nfesLmt": 100000 } }
+}
+```
+
 The configuration file can contain various parameters for algorithms, problems, and general
 settings. The structure of the configuration file can be customized to suit your needs. You can
 create a configuration file with a CLI command and then modify it to include specific parameters for

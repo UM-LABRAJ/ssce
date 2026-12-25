@@ -233,6 +233,18 @@ set_tests_properties(ssce_test PROPERTIES ENVIRONMENT "SSCE_DATA_DIR=${CMAKE_BIN
 set(TEST_RUN -a jDE -p Sphere -D 5 --bkt)
 add_test(NAME ssce_alg_threads COMMAND $<TARGET_FILE:ssce> -r 2 ${TEST_RUN} --algThreads 2 -l test_threads)
 set(RUN_TESTS ssce_alg_threads)
+
+# The controller options select the algorithm and the problem; other sections must match them.
+set(CONFIG_CONTROLLER "\"controller\": {\"options\": {\"alg\": \"DE\", \"prob\": \"Sphere\", \"runs\": 1, \"label\": \"test_config\"}}")
+file(WRITE ${CMAKE_BINARY_DIR}/test_match.json
+        "{${CONFIG_CONTROLLER}, \"algorithm\": {\"info\": {\"name\": \"DE\"}, \"options\": {\"nfesLmt\": 1000}}}")
+file(WRITE ${CMAKE_BINARY_DIR}/test_mismatch.json
+        "{${CONFIG_CONTROLLER}, \"algorithm\": {\"info\": {\"name\": \"jDE\"}, \"options\": {\"nfesLmt\": 1000}}}")
+add_test(NAME ssce_config COMMAND $<TARGET_FILE:ssce> -c test_match.json)
+add_test(NAME ssce_config_mismatch COMMAND $<TARGET_FILE:ssce> -c test_mismatch.json)
+set_tests_properties(ssce_config_mismatch PROPERTIES TIMEOUT 60
+        PASS_REGULAR_EXPRESSION "does not match the algorithm")
+list(APPEND RUN_TESTS ssce_config)
 if(MPI_CXX_FOUND AND MPIEXEC_EXECUTABLE)
     set(MPI_LAUNCH ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2 ${MPIEXEC_PREFLAGS})
     add_test(NAME ssce_mpi_run COMMAND ${MPI_LAUNCH} $<TARGET_FILE:ssce> ${MPIEXEC_POSTFLAGS}

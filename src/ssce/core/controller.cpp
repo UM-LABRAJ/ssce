@@ -382,45 +382,33 @@ void controller::read_config() {
             }
         }
     }
-    if (cfg.contains("algorithm")) {
-        if (const auto &algorithm_cfg = cfg["algorithm"]; algorithm_cfg.contains("info")) {
-            const auto &info_cfg = algorithm_cfg["info"];
-            alg_name = info_cfg.value("name", alg_name);
-            opt_type = info_cfg.value("type", opt_type);
-            alg = nullptr;
-            find_algorithm();
-            if (alg == nullptr)
-                throw std::invalid_argument("Unknown algorithm: " + alg_name + " " + opt_type);
-            alg->register_options(cli_options);
-            if (algorithm_cfg.contains("options")) {
-                const auto &options_cfg = algorithm_cfg["options"];
-                for (auto it = options_cfg.begin(); it != options_cfg.end(); ++it) {
-                    const std::string &name = it.key();
-                    std::string value = config_value_to_option_string(it.value());
-                    alg->set_option(name, value);
-                }
-            }
-        }
-    }
-    if (cfg.contains("problem")) {
-        if (const auto &problem_cfg = cfg["problem"]; problem_cfg.contains("info")) {
-            const auto &info_cfg = problem_cfg["info"];
-            prob_name = info_cfg.value("name", prob_name);
-            opt_type = info_cfg.value("type", opt_type);
-            prob = nullptr;
-            find_problem();
-            if (prob == nullptr)
-                throw std::invalid_argument("Unknown problem: " + prob_name + " " + opt_type);
-            prob->register_options(cli_options);
-            if (problem_cfg.contains("options")) {
-                const auto &options_cfg = problem_cfg["options"];
-                for (auto it = options_cfg.begin(); it != options_cfg.end(); ++it) {
-                    const std::string &name = it.key();
-                    std::string value = config_value_to_option_string(it.value());
-                    prob->set_option(name, value);
-                }
-            }
-        }
+    // The algorithm and the problem are selected only by the options of the controller.
+    find_algorithm();
+    find_problem();
+    read_component_config("algorithm", alg_name, alg.get());
+    read_component_config("problem", prob_name, prob.get());
+}
+
+void controller::read_component_config(const std::string &section, const std::string &selected,
+                                       interface *component) {
+    if (component != nullptr)
+        component->register_options(cli_options);
+    if (!cfg.contains(section))
+        return; // The default values are used.
+
+    const auto &section_cfg = cfg[section];
+    const nlohmann::json info_cfg = section_cfg.value("info", nlohmann::json::object());
+    const std::string name = info_cfg.value("name", "");
+    const std::string type = info_cfg.value("type", opt_type);
+    if (component == nullptr || name != selected || type != opt_type)
+        throw std::invalid_argument("Configuration file: " + section + " \"" + name + "\" (" + type +
+                                    ") does not match the " + section + " \"" + selected + "\" (" +
+                                    opt_type + ") selected in the controller options");
+
+    if (section_cfg.contains("options")) {
+        const auto &options_cfg = section_cfg["options"];
+        for (auto it = options_cfg.begin(); it != options_cfg.end(); ++it)
+            component->set_option(it.key(), config_value_to_option_string(it.value()));
     }
 }
 
