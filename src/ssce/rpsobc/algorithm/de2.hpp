@@ -44,7 +44,9 @@ class de2 final : public core::rpsobc::algorithm {
      *
      * Constructs the algorithm and registers its static parameters.
      */
-    de2() : algorithm("DE2", "Differential Evolution"), Np(100), F(0.5), Cr(0.9) { add_info(); }
+    de2() : algorithm("DE2", "Simplified Differential Evolution"), Np(100), F(0.5), Cr(0.9) {
+        add_info();
+    }
 
     /**
      * @brief Copy constructor.
