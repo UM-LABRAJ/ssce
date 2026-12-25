@@ -21,6 +21,9 @@
 #define SSCE_CORE_BARRIER_H
 
 #include <condition_variable>
+#include <cstddef>
+#include <exception>
+#include <mutex>
 
 namespace ssce::core {
 /**
