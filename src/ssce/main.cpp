@@ -65,8 +65,10 @@ auto main(const int argc, char *argv[]) -> int {
     prob_list.push_back(std::make_shared<ssce::rpsobc::problem::rastrigin>());
     prob_list.push_back(std::make_shared<ssce::rpsobc::problem::sphere>());
 
-    for (auto &a : alg_list) {
-        if (a->get_type() == "rpsobc") {
+    for (const auto &registered : alg_list) {
+        if (registered->get_type() == "rpsobc") {
+            // The limits of the tests must not change the default values of registered algorithms.
+            const std::unique_ptr<ssce::core::algorithm> a = registered->clone();
             a->set_bkt();
             a->set_nfes_lmt(1000000);
             a->set_runtime_lmt(1);
