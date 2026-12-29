@@ -56,6 +56,7 @@ Usage:
   Rastrigin   rpsobc    Rastrigin function
   Sphere      rpsobc    Sphere function
   Weierstrass rpsobc    Weierstrass function
+  Whitley     rpsobc    Whitley function
   PFO         rpsobc    Protein folding optimization
   LJC         rpsobc    Lennard-Jones Clusters
   CEC13LSGO   rpsobc    CEC Large Scale Global Optimization
@@ -353,6 +354,7 @@ $ ./ssce -t
 Rastrigin           PASSED
 Sphere              PASSED
 Weierstrass         PASSED
+Whitley             PASSED
 PFO                 PASSED
 LJC                 PASSED
 CEC13LSGO           PASSED

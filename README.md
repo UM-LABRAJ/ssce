@@ -80,6 +80,7 @@ being practical on **personal computers**.
 - Rastrigin ([Wiki](https://en.wikipedia.org/wiki/Rastrigin_function)),
 - Sphere ([Wiki](https://en.wikipedia.org/wiki/Sphere_function)),
 - Weierstrass ([Wiki](https://en.wikipedia.org/wiki/Weierstrass_function)),
+- Whitley,
 - Protein Folding Optimization (PFO),
   - Stillinger, F.H., Head-Gordon, T., Hirshfeld, C.L., 1993. Toy model for protein folding. Phys.
     Rev. E 48, 1469–1477. doi:10.1103/PhysRevE.48.1469.

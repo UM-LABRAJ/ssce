@@ -31,14 +31,14 @@ uses the limit of the benchmark (10,000,000 evaluations):
 $ ./ssce -b -p Sphere -a jDE --nfesLmt 100
 ```
 
-| Problem                        | Instances                   | Runs per instance | `--nfesLmt`               | Stops at the best-known fitness |
-| ------------------------------ | --------------------------- | ----------------- | ------------------------- | ------------------------------- |
-| Sphere, Rastrigin, Weierstrass | D = 10, 20, ..., 100        | 100               | 10,000,000                | yes                             |
-| LJC                            | N = 2, 3, ..., 9            | 100               | 10,000,000                | yes                             |
-| PFO                            | all built-in sequences      | 51                | 200,000 × sequence length | only with `--bkt`               |
-| CEC13LSGO                      | 15 functions                | 25                | 3,000,000                 | no                              |
-| CEC17                          | 30 functions, 4 dimensions  | 51                | 10,000 × D                | no                              |
-| CEC19                          | 10 functions                | 50                | not set by the benchmark  | yes                             |
+| Problem                                 | Instances                   | Runs per instance | `--nfesLmt`               | Stops at the best-known fitness |
+| --------------------------------------- | --------------------------- | ----------------- | ------------------------- | ------------------------------- |
+| Sphere, Rastrigin, Weierstrass, Whitley | D = 10, 20, ..., 100        | 100               | 10,000,000                | yes                             |
+| LJC                                     | N = 2, 3, ..., 9            | 100               | 10,000,000                | yes                             |
+| PFO                                     | all built-in sequences      | 51                | 200,000 × sequence length | only with `--bkt`               |
+| CEC13LSGO                               | 15 functions                | 25                | 3,000,000                 | no                              |
+| CEC17                                   | 30 functions, 4 dimensions  | 51                | 10,000 × D                | no                              |
+| CEC19                                   | 10 functions                | 50                | not set by the benchmark  | yes                             |
 
 - **CEC17** uses the dimensions 10, 30, 50, and 100.
 - **Instance options**, such as `-D`, `-N`, `--fun`, and `--seq`, are replaced as well.

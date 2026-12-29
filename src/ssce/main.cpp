@@ -33,6 +33,7 @@
 #include "ssce/rpsobc/problem/rastrigin.hpp"
 #include "ssce/rpsobc/problem/sphere.hpp"
 #include "ssce/rpsobc/problem/weierstrass.hpp"
+#include "ssce/rpsobc/problem/whitley.hpp"
 
 /**
  * @brief Initializes the controller, registers problems and algorithms, sets up test cases, and
@@ -46,6 +47,7 @@ auto main(const int argc, char *argv[]) -> int {
     c.add_problem<ssce::rpsobc::problem::rastrigin>();
     c.add_problem<ssce::rpsobc::problem::sphere>();
     c.add_problem<ssce::rpsobc::problem::weierstrass>();
+    c.add_problem<ssce::rpsobc::problem::whitley>();
     c.add_problem<ssce::rpsobc::problem::pfo>();
     c.add_problem<ssce::rpsobc::problem::ljc>();
     c.add_problem<ssce::rpsobc::problem::cec13lsgo>();
