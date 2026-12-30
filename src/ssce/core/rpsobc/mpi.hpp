@@ -107,14 +107,14 @@ class mpi {
               SetStop &&set_stop) {
         complete_if_ready(apply_best);
 
-        const double now = MPI_Wtime();
-        if (now - last_sync_time_ < sync_period_)
+        if (MPI_Wtime() - last_sync_time_ < sync_period_)
             return;
-        last_sync_time_ = now;
 
         complete_pending(apply_best);
         set_stop(check_stop(target_reached, finished));
         start_async_round(local_best_fitness, local_best_solution);
+        // Measured after the blocking operations, so waiting for a slow node does not count.
+        last_sync_time_ = MPI_Wtime();
     }
 
     /**
