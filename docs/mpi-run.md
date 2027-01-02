@@ -52,6 +52,8 @@ the best solution and check whether the run should stop.
   takes part in the synchronization until all processes finish. Its reported `runtime` and `speed` do
   not include the waiting time.
 - **Reaching the target fitness stops all processes** at the next synchronization.
+- **All processes start each run together.** A process that is ready earlier waits for the others
+  before its time measurement starts, so `runtime` and `--runtimeLmt` do not include this waiting.
 
 Algorithm developers do not need to handle MPI: `get_nfes()` and `get_nfes_lmt()` have the same
 meaning with and without it.

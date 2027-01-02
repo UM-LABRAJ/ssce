@@ -20,6 +20,10 @@
 #include "algorithm.hpp"
 #include <thread>
 
+#ifdef USE_MPI
+#include <mpi.h>
+#endif
+
 namespace ssce::core {
 void algorithm::register_options(cxxopts::Options &options) {
     add_option(options, "nfesLmt", "Maximum number of function evaluations", nfes_lmt_,
@@ -38,6 +42,16 @@ bool algorithm::run(std::unique_ptr<problem> &run_prob) {
     bool finished = false;
     stop = false;
     worker_exception_ = nullptr;
+#ifdef USE_MPI
+    // Nodes can finish the previous run at different times, for example because of a slow file
+    // system. They must start together, before the timer and the runtime measurement, otherwise
+    // the runtime limit of a node would include waiting for the others.
+    if (is_mpi() && get_num_nodes() > 1 && MPI_Barrier(MPI_COMM_WORLD) != MPI_SUCCESS) {
+        std::cerr << "> Error: MPI_Barrier(run start) failed" << std::endl;
+        error_occurred.store(true, std::memory_order_relaxed);
+        return false;
+    }
+#endif
     std::jthread timer([&]() {
         std::unique_lock lk(m);
         if (!cv.wait_for(lk, std::chrono::seconds(runtime_lmt), [&] { return finished; })) {
